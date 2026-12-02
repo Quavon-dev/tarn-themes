@@ -28,5 +28,51 @@
       "hosts": []
     }
   ],
+  "effects": [
+    {
+      "id": "glow",
+      "name": "Glow",
+      "description": "A soft light that breathes around the search field, in your theme's colours.",
+      "author": "Tarn",
+      "version": "1",
+      "kind": "glow",
+      "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/glow-1/effect.css",
+      "sha256": "b5144d82f5e43bd8ce2400a5942369d07c5c078af9564c73a502044c9690fafc",
+      "size": 154
+    },
+    {
+      "id": "flames",
+      "name": "Flames",
+      "description": "Flames that flicker up from the search field, in your theme's colours.",
+      "author": "Tarn",
+      "version": "1",
+      "kind": "flames",
+      "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/flames-1/effect.css",
+      "sha256": "26a4b66dd36d7c5d7fe13bd1d2175ee4000c96819e0f77056623d5e10fdea58c",
+      "size": 158
+    },
+    {
+      "id": "aurora",
+      "name": "Aurora",
+      "description": "Slow bands of light that drift around the search field, in your theme's colours.",
+      "author": "Tarn",
+      "version": "1",
+      "kind": "aurora",
+      "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/aurora-1/effect.css",
+      "sha256": "94df49a0ee699c0b27e149aa8d6cb4a45d44bad082ac012a41aecbf4ed4ff3ed",
+      "size": 158
+    },
+    {
+      "id": "sparkle",
+      "name": "Sparkle",
+      "description": "Small sparks that twinkle around the search field, in your theme's colours.",
+      "author": "Tarn",
+      "version": "1",
+      "kind": "sparkle",
+      "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/sparkle-1/effect.css",
+      "sha256": "a80a8d15a63a3ada3c8a67b63abac032b16bb77fb80d1365485049f24018b730",
+      "size": 160
+    }
+  ],
   "revoked": []
 }

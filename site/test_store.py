@@ -1,6 +1,7 @@
 import copy
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -45,6 +46,68 @@ def missing(c, root):
 
 
 VALID_TEXT = ["Café", "Việt", "ที่", "Moss"]
+
+def effect_field(key, value):
+    return lambda c, root: c["effects"][0].__setitem__(key, value)
+
+
+def rewrite_northern(c, root, data):
+    (root / "effects/northern/effect.css").write_bytes(data)
+    c["effects"][0].update(sha256=hashlib.sha256(data).hexdigest(), size=len(data))
+
+
+def effect_symlink(c, root):
+    path = root / "effects/northern/effect.css"
+    shutil.copyfile(path, root / "northern.css")
+    path.unlink()
+    path.symlink_to(root / "northern.css")
+
+
+NORTHERN = (FIXTURES / "effects/northern/effect.css").read_bytes()
+RELEASE = "https://github.com/Quavon-dev/tarn-themes/releases/download/"
+
+INVALID_EFFECTS = {
+    "effect kind outside the four": effect_field("kind", "fire"),
+    "effect kind other than the file's": effect_field("kind", "glow"),
+    "effect kind in capitals": effect_field("kind", "Aurora"),
+    "effect without a kind": lambda c, root: c["effects"][0].pop("kind"),
+    "effect without a description": lambda c, root: c["effects"][0].pop("description"),
+    "effect id shared with a theme": lambda c, root: c["effects"][0].update(id="moss", url=f"{RELEASE}moss-1.2/effect.css"),
+    "effect id twice": lambda c, root: c["effects"].append(copy.deepcopy(c["effects"][0])),
+    "effect id with capitals": effect_field("id", "Northern"),
+    "effect entry not an object": lambda c, root: c["effects"].append("northern"),
+    "effects not a list": lambda c, root: c.__setitem__("effects", {"northern": {}}),
+    "effect url named theme.css": effect_field("url", f"{RELEASE}northern-1.2/theme.css"),
+    "effect url with another tag": effect_field("url", f"{RELEASE}northern-2/effect.css"),
+    "effect url on another repository": effect_field("url", "https://github.com/someone/tarn-themes/releases/download/northern-1.2/effect.css"),
+    "effect url of a theme release": lambda c, root: c["effects"][0].update(id="moss-2", version="1.0", url=f"{RELEASE}moss-2.1.0/theme.css"),
+    "effect size above 16 KiB": effect_field("size", 16385),
+    "effect size as a string": effect_field("size", "273"),
+    "effect sha256 of another file": effect_field("sha256", "0" * 64),
+    "effect file changed": lambda c, root: (root / "effects/northern/effect.css").write_bytes(NORTHERN + b"\n"),
+    "effect file missing": lambda c, root: (root / "effects/northern/effect.css").unlink(),
+    "effect file through a symlink": effect_symlink,
+    "effect file larger than 16 KiB": lambda c, root: rewrite_northern(c, root, NORTHERN + b"/*" + b"x" * 16384 + b"*/"),
+    "effect name other than the file's": effect_field("name", "Southern Lights"),
+    "effect author other than the file's": effect_field("author", "Someone"),
+    "effect version other than the file's": lambda c, root: c["effects"][0].update(version="2", url=f"{RELEASE}northern-2/effect.css"),
+    "effect file without @tarn-effect": lambda c, root: rewrite_northern(c, root, NORTHERN.replace(b"@tarn-effect", b"@tarn-theme")),
+    "effect file with two @tarn-effect blocks": lambda c, root: rewrite_northern(c, root, NORTHERN + b'@tarn-effect { name: "B"; }\n'),
+    "effect file that draws nothing": lambda c, root: rewrite_northern(c, root, NORTHERN.replace(b"--tarn-effect: aurora;", b"--tarn-effect: none;")),
+    "effect file whose kind sits outside :root": lambda c, root: rewrite_northern(
+        c, root, NORTHERN.replace(b"--tarn-effect: aurora;", b"") + b"body { --tarn-effect: aurora; }\n"
+    ),
+    "effect intensity above 100": lambda c, root: rewrite_northern(c, root, NORTHERN.replace(b"--tarn-effect: aurora;", b"--tarn-effect: aurora; --tarn-effect-intensity: 500;")),
+    "effect speed below 0": lambda c, root: rewrite_northern(c, root, NORTHERN.replace(b"--tarn-effect: aurora;", b"--tarn-effect: aurora; --tarn-effect-speed: -3;")),
+    "effect speed in percent": lambda c, root: rewrite_northern(c, root, NORTHERN.replace(b"--tarn-effect: aurora;", b"--tarn-effect: aurora; --tarn-effect-speed: 40%;")),
+    "effect with four colours": lambda c, root: rewrite_northern(c, root, NORTHERN.replace(b"--tarn-effect: aurora;", b"--tarn-effect: aurora; --tarn-effect-colors: #111, #222, #333, #444;")),
+    "effect colour as url()": lambda c, root: rewrite_northern(c, root, NORTHERN.replace(b"#3DDC97,", b"url(https://example.com/x.png),")),
+    "effect with empty colours": lambda c, root: rewrite_northern(c, root, NORTHERN.replace(b"--tarn-effect: aurora;", b"--tarn-effect: aurora; --tarn-effect-colors: ;")),
+    "effect name with a bidi control": effect_field("name", "North\u202eern"),
+    "effect description too long": effect_field("description", "d" * 301),
+    "an effect folder without an entry": lambda c, root: (root / "effects/stray").mkdir(),
+    "an effect kept under themes": lambda c, root: shutil.copytree(root / "effects/northern", root / "themes/northern"),
+}
 
 INVALID = {
     "id with capitals": field("id", "Moss"),
@@ -103,7 +166,7 @@ INVALID = {
     "three combining marks on one letter": field("name", "Mossé̂̃"),
     "name too long": field("name", "n" * 65),
     "description too long": field("description", "d" * 301),
-    "author too long": field("author", "a" * 81),
+    "author too long": field("author", "a" * 65),
     "empty author": field("author", ""),
     "missing description": without("description"),
     "extensions in a theme catalog": lambda c, root: c.__setitem__("extensions", [{"id": "x"}]),
@@ -163,11 +226,108 @@ class StoreTest(unittest.TestCase):
         shutil.rmtree(self.tmp)
 
     def test_fixtures_are_valid(self):
-        self.assertEqual(sorted(store.check(self.catalog, self.root)), ["glacier", "lantern", "moss"])
+        self.assertEqual(sorted(store.check(self.catalog, self.root)), ["fireflies", "glacier", "lantern", "moss", "northern"])
 
     def test_the_official_catalog_is_valid(self):
         catalog = json.loads((REPO / "catalog.json").read_text())
-        self.assertEqual(sorted(store.check(catalog, REPO)), ["ember", "graphite"])
+        checked = store.check(catalog, REPO)
+        self.assertEqual(sorted(checked), ["aurora", "ember", "flames", "glow", "graphite", "sparkle"])
+        self.assertEqual([x["kind"] for x in catalog["effects"]], [x["id"] for x in catalog["effects"]])
+        self.assertEqual((checked["ember"]["effect"], checked["graphite"]["effect"]), ("flames", None))
+
+    def test_invalid_effects_are_refused(self):
+        for name, mutate in INVALID_EFFECTS.items():
+            with self.subTest(name):
+                root = self.tmp / name.replace(" ", "-")
+                shutil.copytree(FIXTURES, root)
+                catalog = copy.deepcopy(self.catalog)
+                mutate(catalog, root)
+                with self.assertRaises(store.Invalid):
+                    store.check(catalog, root)
+
+    def test_effect_values_tarn_reads_are_accepted(self):
+        for value in ["--tarn-effect-intensity: 0", "--tarn-effect-intensity: 100", "--tarn-effect-speed: 5e1", "--tarn-effect-speed: .5",
+                      "--tarn-effect-speed: +50", "--tarn-effect-colors: rgb(10 20 30 / 50%)", "--tarn-effect-colors: transparent, rgb(1e2 0 0)"]:
+            with self.subTest(value):
+                store.unusable_effect_value(f":root {{ --tarn-effect: glow; {value} }}")
+
+    def test_effect_refusals_name_their_reason(self):
+        reasons = {
+            "effect kind outside the four": "kind must be one of glow, flames, aurora, sparkle",
+            "effect kind other than the file's": "kind must be as in the effect file's --tarn-effect",
+            "effect id shared with a theme": "ids are unique across themes and effects",
+            "effect url named theme.css": "url must be https://github.com/Quavon-dev/tarn-themes/releases/download/northern-1.2/effect.css",
+            "effect url of a theme release": "already another entry's release",
+            "effect size above 16 KiB": "size must be 1 to 16384 bytes",
+            "effect file changed": "effects/northern/effect.css does not match",
+            "effect file through a symlink": "not a regular file",
+            "effect name other than the file's": "name must be as in the effect file's @tarn-effect block",
+            "effect file without @tarn-effect": "exactly one @tarn-effect block",
+            "effect file that draws nothing": "kind must be as in the effect file's --tarn-effect \\(None\\)",
+            "an effect folder without an entry": "effects/stray: no catalog entry",
+            "an effect kept under themes": "themes/northern: no catalog entry",
+        }
+        for name, reason in reasons.items():
+            with self.subTest(name):
+                root = self.tmp / ("reason-" + name.replace(" ", "-"))
+                shutil.copytree(FIXTURES, root)
+                catalog = copy.deepcopy(self.catalog)
+                INVALID_EFFECTS[name](catalog, root)
+                with self.assertRaisesRegex(store.Invalid, reason):
+                    store.check(catalog, root)
+
+    def test_a_catalog_without_effects_is_valid(self):
+        del self.catalog["effects"]
+        shutil.rmtree(self.root / "effects")
+        self.assertEqual(sorted(store.check(self.catalog, self.root)), ["glacier", "lantern", "moss"])
+
+    def test_effect_tokens_read_only_strict_values(self):
+        self.assertEqual(store.effect_tokens(NORTHERN.decode()), ("aurora", ["#3ddc97", "#4c6fff", "#fff"], 3))
+        self.assertEqual(store.effect_tokens(":root { --tarn-search-effect: FLAMES; --tarn-search-color: #ff6a00cc }"), ("flames", ["#ff6a00"], 1))
+        self.assertEqual(store.effect_tokens(":root { --tarn-effect: glow; --tarn-effect: fire }"), ("glow", [], 0), "an unusable value keeps the last good one")
+        self.assertEqual(store.effect_tokens(":root { --tarn-effect: glow; --tarn-effect: none }"), (None, [], 0))
+        self.assertEqual(store.effect_tokens("@tarn-site x.com { :root { --tarn-effect: glow } }"), (None, [], 0))
+        for colours in ("url(x), #fff", "#fff, #000, #111, #222", "var(--x)", "#fff url(y)", "#fff, #000 !important", "#12345", "rgb(1 2)", '"red"', ""):
+            with self.subTest(colours):
+                self.assertEqual(store.effect_tokens(f":root {{ --tarn-effect: sparkle; --tarn-effect-colors: {colours} }}"), ("sparkle", [], 0))
+
+    def test_effect_tokens_read_quoted_names(self):
+        self.assertEqual(store.effect_tokens(':root { --tarn-effect: "glow" }'), ("glow", [], 0))
+        self.assertEqual(store.effect_tokens(":root { --tarn-search-effect: 'Flames' }"), ("flames", [], 0))
+        self.assertEqual(store.effect_tokens(':root { --tarn-effect: "glow; --tarn-effect: flames" }'), (None, [], 0))
+        self.assertEqual(store.effect_tokens(':root { --x: "}"; --tarn-effect: aurora }'), ("aurora", [], 0))
+
+    def test_named_effect_tokens_win_in_any_order(self):
+        for css in (
+            "--tarn-effect: glow; --tarn-search-effect: flames; --tarn-effect-colors: #111, #222; --tarn-search-color: #333",
+            "--tarn-search-effect: flames; --tarn-effect: glow; --tarn-search-color: #333; --tarn-effect-colors: #111, #222",
+        ):
+            with self.subTest(css):
+                self.assertEqual(store.effect_tokens(f":root {{ {css} }}"), ("glow", ["#111", "#222"], 2))
+        self.assertEqual(store.effect_tokens(":root { --tarn-search-effect: flames } :root { --tarn-effect: glow }"), ("glow", [], 0))
+
+    def test_effect_colours_count_every_colour_tarn_reads(self):
+        for colours, shown, count in (
+            ("red", [], 1),
+            ("rgb(1 2 3)", [], 1),
+            ("rgb(255, 0, 0), hsl(120deg 50% 50% / 0.5), #abcdef80", ["#abcdef"], 3),
+            ("RebeccaPurple, #fff", ["#fff"], 2),
+        ):
+            with self.subTest(colours):
+                self.assertEqual(store.effect_tokens(f":root {{ --tarn-effect: sparkle; --tarn-effect-colors: {colours} }}"), ("sparkle", shown, count))
+        self.assertEqual(store.effect_tokens(":root { --tarn-effect: glow; --tarn-search-color: hsl(0 0% 100%) }"), ("glow", [], 1))
+
+    def test_a_duplicate_id_reports_no_stray_folder(self):
+        self.catalog["effects"][0].update(id="moss", url=f"{RELEASE}moss-1.2/effect.css")
+        shutil.copytree(self.root / "effects/northern", self.root / "effects/moss")
+        with self.assertRaises(store.Invalid) as raised:
+            store.check(self.catalog, self.root)
+        self.assertIn("ids are unique across themes and effects", str(raised.exception))
+        self.assertNotIn("effects/moss: no catalog entry", str(raised.exception))
+
+    def test_themes_with_an_effect_are_marked(self):
+        checked = store.check(self.catalog, self.root)
+        self.assertEqual({k: v.get("effect") for k, v in checked.items() if "effect" in v}, {"glacier": None, "lantern": "glow", "moss": None})
 
     def test_invalid_entries_are_refused(self):
         for name, mutate in INVALID.items():
@@ -331,10 +491,11 @@ class StoreTest(unittest.TestCase):
         self.assertNotIn("background-color", previews)
         self.assertNotIn("lantern", previews)
         search = json.loads(site[Path("search.json")])
-        self.assertEqual([x["id"] for x in search], ["glacier", "moss"])
-        self.assertEqual(search[0]["scheme"], "light")
+        self.assertEqual([x["id"] for x in search], ["fireflies", "glacier", "moss", "northern"])
+        self.assertEqual(search[1], {k: self.catalog["themes"][0][k] for k in ("id", "name", "description", "author", "scheme")} | {"type": "theme"})
+        self.assertEqual((search[0]["type"], search[0]["kind"]), ("effect", "sparkle"))
         pages = [p for p in site if p.suffix == ".html"]
-        self.assertGreater(len(pages), 4)
+        self.assertGreater(len(pages), 12)
         for path in pages:
             with self.subTest(str(path)):
                 html = site[path].decode()
@@ -342,6 +503,77 @@ class StoreTest(unittest.TestCase):
                 self.assertNotIn("<style", html)
                 self.assertIn('<a href="https://tarnbrowser.com/imprint">Imprint</a>', html)
                 self.assertIn('<a href="https://tarnbrowser.com/privacy">Privacy</a>', html)
+
+
+    def build_site(self):
+        index = self.tmp / "index.json"
+        index.write_text(json.dumps(self.catalog))
+        sig = self.tmp / "index.sig"
+        sig.write_bytes(b"\x01" * 64)
+        out = self.tmp / "site"
+        store.build(index, sig, self.root, out)
+        return {str(p.relative_to(out)): p.read_text() for p in out.rglob("*") if p.suffix in (".html", ".css", ".json")}
+
+    def test_build_has_effect_pages_and_category_listings(self):
+        site = self.build_site()
+        page = site["effect/fireflies/index.html"]
+        self.assertIn("by &lt;Night&gt; &amp; Co", page)
+        self.assertNotIn("<Night>", page)
+        self.assertIn('<a class="pill solid" href="https://themes.tarnbrowser.com/install/fireflies">Install in Tarn', page)
+        self.assertIn("shows what the effect changes", page)
+        self.assertIn('<div class="preview fx fx-sparkle large" data-preview="fireflies"', page)
+        self.assertIn("<dt>Colours</dt><dd>Your theme&#x27;s</dd>", page)
+        self.assertIn("<dt>Colours</dt><dd>3 of its own</dd>", site["effect/northern/index.html"])
+        fallback = site["install/northern/index.html"]
+        self.assertIn("<code>https://themes.tarnbrowser.com/install/northern</code>", fallback)
+        self.assertIn('href="../../effect/northern/"', fallback)
+        self.assertIn('data-preview="northern"', fallback)
+        self.assertNotIn("theme/northern/index.html", site)
+        previews = site["previews.css"]
+        self.assertIn('[data-preview="northern"]{', previews)
+        self.assertIn("--p-fx-1:#3ddc97;--p-fx-2:#4c6fff;--p-fx-3:#fff}", previews)
+        self.assertIn("--p-fx-1:#ffd166;--p-fx-2:#ffd166;--p-fx-3:#ffd166}", previews)
+        self.assertNotIn("url(", previews)
+        self.assertNotIn("#000000", previews)
+        members = {
+            "index.html": ["fireflies", "glacier", "lantern", "moss", "northern"],
+            "category/themes/index.html": ["glacier", "lantern", "moss"],
+            "category/effects/index.html": ["fireflies", "northern"],
+            "category/with-effect/index.html": ["lantern"],
+            "scheme/dark/index.html": ["lantern", "moss"],
+            "scheme/light/index.html": ["glacier"],
+        }
+        for path, ids in members.items():
+            with self.subTest(path):
+                html = site[path]
+                self.assertEqual(re.findall(r'<li class="card" data-id="([a-z0-9-]+)"', html), ids)
+                for key in ("themes", "effects", "with-effect", "dark", "light"):
+                    self.assertIn(f'data-filter="{key}"', html)
+        self.assertIn('<input type="hidden" name="filter" value="with-effect">', site["category/with-effect/index.html"])
+        self.assertIn('data-filters="themes dark with-effect"', site["index.html"])
+        self.assertIn("Dark · with Glow · by Fixture Labs", site["index.html"])
+        self.assertIn("Effect · Aurora · by Fixture Labs", site["index.html"])
+        self.assertIn('<a href="../../category/with-effect/">With Glow</a>', site["theme/lantern/index.html"])
+        self.assertIn("<dt>Search bar effect</dt><dd>None</dd>", site["theme/moss/index.html"])
+        search = {x["id"]: x for x in json.loads(site["search.json"])}
+        self.assertEqual(search["lantern"]["effect"], "glow")
+        self.assertNotIn("effect", search["moss"])
+        northern = self.catalog["effects"][0]
+        self.assertEqual(search["northern"], {k: northern[k] for k in ("id", "name", "description", "author", "kind")} | {"type": "effect"})
+        for path, html in site.items():
+            if path.endswith(".html"):
+                with self.subTest(path):
+                    self.assertNotIn("style=", html)
+                    self.assertNotIn("<style", html)
+                    self.assertNotIn("<script>", html)
+
+    def test_a_revoked_effect_leaves_the_site(self):
+        self.catalog["revoked"] = [{"id": "northern", "sha256": self.catalog["effects"][0]["sha256"]}]
+        site = self.build_site()
+        self.assertNotIn("effect/northern/index.html", site)
+        self.assertNotIn("install/northern/index.html", site)
+        self.assertNotIn("northern", site["previews.css"])
+        self.assertNotIn("northern", site["search.json"])
 
 
 if __name__ == "__main__":

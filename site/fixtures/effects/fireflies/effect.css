@@ -1,0 +1,5 @@
+@tarn-effect { name: "Fireflies"; author: "<Night> & Co"; version: "1"; }
+
+:root {
+  --tarn-effect: sparkle;
+}

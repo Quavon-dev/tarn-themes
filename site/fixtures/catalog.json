@@ -43,5 +43,29 @@
       "homepage": "https://example.org/moss"
     }
   ],
+  "effects": [
+    {
+      "id": "northern",
+      "name": "Northern Lights",
+      "description": "Green and blue bands of light around the search field.",
+      "author": "Fixture Labs",
+      "version": "1.2",
+      "kind": "aurora",
+      "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/northern-1.2/effect.css",
+      "sha256": "00201066c7c75aeb0c6a4fc7b8748576863c30832c8603af030b60f474d9102b",
+      "size": 273
+    },
+    {
+      "id": "fireflies",
+      "name": "Fireflies",
+      "description": "Warm sparks that drift around the search field.",
+      "author": "<Night> & Co",
+      "version": "1",
+      "kind": "sparkle",
+      "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/fireflies-1/effect.css",
+      "sha256": "55f40480b8d8d07868e8e5981e95947280808432a1910deaa8567227025f61ed",
+      "size": 111
+    }
+  ],
   "revoked": []
 }
