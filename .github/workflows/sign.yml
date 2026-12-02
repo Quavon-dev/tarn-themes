@@ -52,7 +52,7 @@ jobs:
   check:
     permissions:
       contents: read
-    uses: ./.github/workflows/check.yml
+    uses: $/.github/workflows/check.yml
 
   index:
     needs: check
@@ -205,9 +205,9 @@ jobs:
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   # GitHub turns off scheduled workflows after 60 days without a commit; Tarn refuses an index older
-  # than 30 days. Enabling the workflow again through the API keeps the weekly signing on.
+  # than 30 days. Enabling the workflow again through the API keeps the weekly signing on, also
+  # while signing fails.
   keepalive:
-    needs: publish
     runs-on: ubuntu-24.04
     permissions:
       actions: write
