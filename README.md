@@ -1,7 +1,7 @@
 # Tarn themes
 
-The official catalog of [Tarn](https://github.com/Quavon-dev/tarn-browser) themes. Tarn shows these
-under Settings › Appearance › Show Official Themes and labels them **Official**.
+The official catalog of [Tarn](https://github.com/Quavon-dev/tarn-browser) themes. Tarn labels them
+**Official**; install them from [themes.tarnbrowser.com](https://themes.tarnbrowser.com).
 
 A Tarn theme is one CSS file that restyles the browser chrome and, if it says so, the pages you
 visit. It looks the same in every Tarn client (macOS, Windows, Linux, iOS, Android). The format is
@@ -87,9 +87,11 @@ In short, from [`docs/themes.md`](https://github.com/Quavon-dev/tarn-browser/blo
 ## Store website
 
 [themes.tarnbrowser.com](https://themes.tarnbrowser.com) lists the catalog with search, a Dark and
-Light filter, and a page per theme with a preview drawn from the theme's own colours. Themes are
-installed in Tarn itself (Settings › Appearance › Show Official Themes); the website has no channel into the
-browser.
+Light filter, and a page per theme with a preview drawn from the theme's own colours. Each theme
+page has an **Install in Tarn** button, which links to `https://themes.tarnbrowser.com/install/<id>`.
+Tarn recognises that link when you click it and opens its own confirmation for the theme from its
+verified catalog copy; the website has no other channel into the browser. Settings › Appearance in
+Tarn keeps Browse Themes and Check for Updates.
 
 After every signing run, the **Sign catalog** workflow builds the site from the index it just
 signed and deploys it to GitHub Pages. `site/store.py` (Python 3, standard library only) checks the
@@ -103,7 +105,10 @@ theme reaches the site. The pages load nothing from other sites: the Geist and F
 are served from `site/static/fonts/` under the SIL Open Font License, whose text sits next to them.
 
 GitHub Pages cannot send response headers, so each page sets its Content Security Policy in a
-`<meta>` tag.
+`<meta>` tag. Browsers ignore `frame-ancestors` there, so another site can frame the store; that
+gives it nothing: Tarn acts only on an install link the user opens themselves, never on one a
+frame loads by itself (on Linux the user's own click inside a frame also counts, a WebKitGTK
+limit), and the confirmation shows only Tarn's verified catalog entry.
 
 Build it locally from a signed index:
 

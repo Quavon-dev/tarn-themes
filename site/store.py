@@ -376,8 +376,8 @@ def detail(entry, checked):
 {mockup(i, "large")}
 <p class="lead">{e(entry['description'])}</p>
 <div class="facts">
-<section><h2>How to install</h2><p>In Tarn, open Settings › Appearance, click Show Official Themes, then Install.</p>
-<p class="actions"><a class="pill solid" href="{GET_TARN}">Get Tarn{ARROW}</a></p></section>
+<section><h2>How to install</h2><p>Tarn asks before it installs anything and shows what the theme changes.</p>
+<p class="actions"><a class="pill solid" href="{SITE}/install/{i}">Install in Tarn{ARROW}</a><a class="pill outline" href="{GET_TARN}">Get Tarn</a></p></section>
 <section><h2>Details</h2><dl>
 <dt>Version</dt><dd>{e(entry['version'])}</dd>
 <dt>Scheme</dt><dd>{e(SCHEMES[entry['scheme']])}</dd>
@@ -389,6 +389,18 @@ def detail(entry, checked):
 </div>
 </article>"""
     return page("../../", f"{name} · Tarn Themes", body, entry["description"])
+
+
+def install(entry):
+    i, name = entry["id"], entry["name"]
+    body = f"""<article class="install-page">
+{mockup(i, "large")}
+<h1>Open this link in Tarn to install {e(name)}</h1>
+<p>Tarn asks before it installs anything and shows what the theme changes. This page offers no download.</p>
+<p class="url"><code>{SITE}/install/{i}</code></p>
+<p class="actions"><a class="pill solid" href="{GET_TARN}">Get Tarn{ARROW}</a><a class="pill outline" href="../../theme/{i}/">About {e(name)}</a></p>
+</article>"""
+    return page("../../", f"Install {name} · Tarn Themes", body)
 
 
 def write(path, content):
@@ -412,13 +424,14 @@ def build(index_path, sig_path, root, out):
     write(out / "previews.css", previews_css({x["id"]: checked[x["id"]] for x in entries}))
     search = [{k: x[k] for k in ("id", "name", "description", "author", "scheme")} for x in entries]
     write(out / "search.json", json.dumps(search, ensure_ascii=False, indent=1) + "\n")
-    intro = '<h1>Themes <span class="lake">for Tarn.</span></h1><p class="lead">Reviewed and signed by the Tarn maintainers. Install them from Settings › Appearance in Tarn.</p>'
+    intro = '<h1>Themes <span class="lake">for Tarn.</span></h1><p class="lead">Reviewed and signed by the Tarn maintainers. Open a theme and press Install in Tarn.</p>'
     write(out / "index.html", page("./", "Tarn Themes", intro + listing("./", entries)))
     for scheme, label in SCHEMES.items():
         members = [x for x in entries if x["scheme"] == scheme]
         write(out / "scheme" / scheme / "index.html", page("../../", f"{label} · Tarn Themes", f"<h1>{e(label)}</h1>" + listing("../../", members, scheme)))
     for x in entries:
         write(out / "theme" / x["id"] / "index.html", detail(x, checked[x["id"]]))
+        write(out / "install" / x["id"] / "index.html", install(x))
     write(out / "404.html", page("/", "Not found · Tarn Themes", '<h1>Not found</h1><p>This page does not exist. <a href="/">All themes</a></p>'))
     return len(entries)
 
