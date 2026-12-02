@@ -20,7 +20,7 @@ described in Tarn's [`docs/themes.md`](https://github.com/Quavon-dev/tarn-browse
   Tarn never fetches a catalog theme from anywhere else, and checks its SHA-256 at install.
 - `revoked` lists themes (`id` and `sha256`) Tarn must withdraw. Entries are never removed from it.
 
-Public key (base64): <set when the key is generated>
+Public key (base64): `ZY31RyyKhQLZSKAptdcJyJq+O0Tz/dHAnjw31bKOhCg=`
 
 The private key is the `CATALOG_SIGNING_KEY` secret of the `catalog-signing` environment, which
 only `main` may use; the maintainer keeps an offline copy.
