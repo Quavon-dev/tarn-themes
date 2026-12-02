@@ -37,8 +37,8 @@
       "version": "1",
       "kind": "glow",
       "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/glow-1/effect.css",
-      "sha256": "b5144d82f5e43bd8ce2400a5942369d07c5c078af9564c73a502044c9690fafc",
-      "size": 154
+      "sha256": "6e92f24d7fc313a7a45a8774fa90b13aa68a8e7deaefde07f1c4aa59a59994d0",
+      "size": 255
     },
     {
       "id": "flames",
@@ -48,8 +48,8 @@
       "version": "1",
       "kind": "flames",
       "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/flames-1/effect.css",
-      "sha256": "26a4b66dd36d7c5d7fe13bd1d2175ee4000c96819e0f77056623d5e10fdea58c",
-      "size": 158
+      "sha256": "0bce52c85614be055f063f5e9611185b6a4ecaeee598ee56a6a97a479597e6ea",
+      "size": 259
     },
     {
       "id": "aurora",
@@ -59,8 +59,8 @@
       "version": "1",
       "kind": "aurora",
       "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/aurora-1/effect.css",
-      "sha256": "94df49a0ee699c0b27e149aa8d6cb4a45d44bad082ac012a41aecbf4ed4ff3ed",
-      "size": 158
+      "sha256": "cf5a4ddc0da5139d22f38ac0855bf8772ac3d5870b7a05a072ea2292d0ec0c60",
+      "size": 259
     },
     {
       "id": "sparkle",
@@ -70,8 +70,8 @@
       "version": "1",
       "kind": "sparkle",
       "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/sparkle-1/effect.css",
-      "sha256": "a80a8d15a63a3ada3c8a67b63abac032b16bb77fb80d1365485049f24018b730",
-      "size": 160
+      "sha256": "77f52bd7184815d0d453e5baa9b819be36cd57cffc51b7fdc6152e6715380a87",
+      "size": 261
     }
   ],
   "backdrops": [],
