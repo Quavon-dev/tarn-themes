@@ -458,20 +458,10 @@ class StoreTest(unittest.TestCase):
     def test_the_official_catalog_is_valid(self):
         catalog = json.loads((REPO / "catalog.json").read_text())
         checked = store.check(catalog, REPO)
-        self.assertEqual(sorted(checked), ["aurora", "butterflies", "ember", "fireflies", "flames", "glow", "graphite", "koi", "lava", "rain", "sparkle", "starfield"])
+        self.assertEqual(sorted(checked), ["aurora", "ember", "flames", "glow", "graphite", "sparkle"])
         self.assertEqual([x["kind"] for x in catalog["effects"]], [x["id"] for x in catalog["effects"]])
         self.assertEqual((checked["ember"]["effect"], checked["graphite"]["effect"]), ("flames", None))
-        self.assertEqual({x["id"]: [layer["type"] for layer in checked[x["id"]]["layers"]] for x in catalog["backdrops"]}, {
-            "rain": ["gradient", "particles", "particles"],
-            "starfield": ["gradient", "particles", "particles"],
-            "lava": ["gradient", "blobs", "blobs"],
-            "butterflies": ["gradient", "grid", "particles", "sprite"],
-            "koi": ["gradient", "grid", "waves", "sprite"],
-            "fireflies": ["gradient", "particles", "particles"],
-        })
-        reacting = sorted(i for i, data in checked.items() if any(layer["reacts"] for layer in data.get("layers", [])))
-        self.assertEqual(reacting, ["butterflies", "fireflies", "koi"])
-        self.assertTrue(all(x["author"] == "Tarn" and x["version"] == "1" for x in catalog["backdrops"]))
+        self.assertEqual(catalog["backdrops"], [])
 
     def test_invalid_effects_are_refused(self):
         for name, mutate in INVALID_EFFECTS.items():
@@ -909,13 +899,6 @@ class StoreTest(unittest.TestCase):
             with self.subTest(extra):
                 (self.root / "backdrops/night-rain/preview.svg").write_bytes(SVG.replace(b"</svg>", extra + b"</svg>"))
                 store.check(self.catalog, self.root)
-
-    def test_official_previews_pass(self):
-        previews = sorted(REPO.glob("backdrops/*/preview.svg"))
-        self.assertEqual(len(previews), 6)
-        for path in previews:
-            with self.subTest(path.parent.name):
-                self.assertTrue(store.tarn_svg(path.read_text()))
 
     def test_backdrop_header_holds_only_tarns_fields(self):
         layer = "@tarn-layer waves { count: 2; }\n"

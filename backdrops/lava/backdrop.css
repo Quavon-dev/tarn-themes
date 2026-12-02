@@ -1,5 +1,0 @@
-@tarn-backdrop { name: "Lava"; author: "Tarn"; version: "1"; }
-
-@tarn-layer gradient { kind: linear; angle: 200; colors: #1a0505, #2e0a04; speed: 10; }
-@tarn-layer blobs { count: 6; colors: #ff4d1a, #ff9a3c, #c2185b; softness: 85; size: 60; speed: 18; }
-@tarn-layer blobs { count: 3; colors: #ffd166; softness: 95; size: 30; speed: 25; opacity: 60; }
