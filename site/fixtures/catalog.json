@@ -41,6 +41,19 @@
       "page_css": true,
       "hosts": ["github.com"],
       "homepage": "https://example.org/moss"
+    },
+    {
+      "id": "harbour",
+      "name": "Harbour",
+      "description": "Night water and slow waves behind the start page.",
+      "author": "Fixture Labs",
+      "version": "1",
+      "scheme": "dark",
+      "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/harbour-1/theme.css",
+      "sha256": "ef449fdd6b862a94b7884311bf3142f4cd91e437592348bcc1f17845fd327931",
+      "size": 366,
+      "page_css": false,
+      "hosts": []
     }
   ],
   "effects": [
@@ -65,6 +78,32 @@
       "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/fireflies-1/effect.css",
       "sha256": "55f40480b8d8d07868e8e5981e95947280808432a1910deaa8567227025f61ed",
       "size": 111
+    }
+  ],
+  "backdrops": [
+    {
+      "id": "night-rain",
+      "name": "Night Rain",
+      "description": "Rain, soft blobs and butterflies that flee from the pointer.",
+      "author": "<Rain> & Co",
+      "version": "1.0",
+      "layers": 4,
+      "reacts": true,
+      "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/night-rain-1.0/backdrop.css",
+      "sha256": "ae0eab3c6ef8d3cf025df9d9b350ccc205627c7f42ceaf732b8e56698d37a442",
+      "size": 749
+    },
+    {
+      "id": "blank",
+      "name": "Blank",
+      "description": "Draws nothing behind the start page.",
+      "author": "Fixture Labs",
+      "version": "1",
+      "layers": 0,
+      "reacts": false,
+      "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/blank-1/backdrop.css",
+      "sha256": "e6f15c505609a9d8fd807edb628ee1bbdbefa10c8e0d303ceb71eb7985496a8b",
+      "size": 72
     }
   ],
   "revoked": []

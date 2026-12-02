@@ -1,0 +1,5 @@
+@tarn-backdrop { name: "Starfield"; author: "Tarn"; version: "1"; }
+
+@tarn-layer gradient { kind: radial; colors: #0d1230, #05060f; speed: 5; }
+@tarn-layer particles { shape: dot; count: 140; motion: drift; angle: 0; size: 1 2; colors: #ffffff80, #cfe0ff60; speed: 12; opacity: 70; }
+@tarn-layer particles { shape: star; count: 90; motion: twinkle; size: 2 5; colors: #ffffff, #cfe0ff, #ffe9b8; speed: 30; }

@@ -1,0 +1,9 @@
+@tarn-theme { name: "Harbour"; author: "Fixture Labs"; version: "1"; scheme: dark; }
+
+:root {
+  --tarn-backdrop: linear-gradient(170deg, #0d1b24, #08131a);
+  --tarn-accent: #2f8fb0;
+}
+
+@tarn-layer waves { count: 3; amplitude: 40; thickness: 2; colors: #2f8fb0, #9fd6e8; opacity: 50; }
+@tarn-layer glyphs { chars: " .:-=+*#"; density: 30; colors: #1c3a48, #2f8fb0; }

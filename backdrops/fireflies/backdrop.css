@@ -1,0 +1,5 @@
+@tarn-backdrop { name: "Fireflies"; author: "Tarn"; version: "1"; }
+
+@tarn-layer gradient { kind: linear; angle: 180; colors: #050a08, #0c1a14; speed: 5; }
+@tarn-layer particles { shape: dot; count: 40; motion: drift; angle: 90; size: 1 2; colors: #ffe06640; speed: 10; opacity: 50; }
+@tarn-layer particles { shape: dot; count: 70; motion: twinkle; size: 2 4; colors: #ffe066, #d4ff6b, #fff3b0; speed: 30; react: follow; reach: 35; strength: 40; }

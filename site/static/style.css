@@ -447,6 +447,28 @@ h2 { font-size: 1.375rem; letter-spacing: -0.02em; margin: 40px 0 14px; }
 @keyframes fx-drift { to { background-position: 300% 0; } }
 @keyframes fx-twinkle { from { opacity: 0.25; transform: translateY(2px); } to { opacity: 1; transform: translateY(-2px); } }
 
+.bd { position: relative; align-items: center; justify-content: center; }
+.bd img, .bd-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.bd-art {
+  background:
+    radial-gradient(circle at 12% 22%, var(--p-bd-3) 0 2px, transparent 3px),
+    radial-gradient(circle at 34% 70%, var(--p-bd-4) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 66% 18%, var(--p-bd-3) 0 2px, transparent 3px),
+    radial-gradient(circle at 88% 64%, var(--p-bd-4) 0 1.5px, transparent 2.5px),
+    radial-gradient(40% 50% at 22% 80%, color-mix(in srgb, var(--p-bd-3) 45%, transparent), transparent 70%),
+    radial-gradient(45% 55% at 82% 20%, color-mix(in srgb, var(--p-bd-4) 45%, transparent), transparent 70%),
+    linear-gradient(160deg, var(--p-bd-1), var(--p-bd-2));
+  background-size: 50% 50%, 50% 50%, 50% 50%, 50% 50%, 100% 100%, 100% 100%, 100% 100%;
+}
+.bd-card { position: relative; display: flex; align-items: center; width: 44%; height: 14%; padding-inline: 5%; border-radius: 999px; background: var(--p-surface); }
+.bd-card .p-line { width: 60%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bd-art { animation: bd-drift 18s linear infinite; }
+}
+
+@keyframes bd-drift { to { background-position: 50% 50%, -50% 50%, 50% -50%, -50% -50%, 0 0, 0 0, 0 0; } }
+
 [hidden] { display: none !important; }
 
 @media (prefers-reduced-motion: no-preference) {
