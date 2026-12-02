@@ -1,0 +1,32 @@
+name: Propose a theme
+description: Propose a theme for the official catalog.
+labels: ["theme"]
+body:
+  - type: input
+    id: source
+    attributes:
+      label: Source repository
+      description: The public repository the theme is published from.
+    validations:
+      required: true
+  - type: input
+    id: release
+    attributes:
+      label: Release
+      description: The tag and the `theme.css` asset to mirror.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What it looks like
+      description: One or two sentences, a screenshot, and which sites it restyles (if any) and why.
+    validations:
+      required: true
+  - type: checkboxes
+    id: tarn
+    attributes:
+      label: Tarn theme
+      options:
+        - label: The file is one UTF-8 `theme.css` of at most 256 KiB that follows Tarn's theme reference and installs in Tarn from a file.
+          required: true

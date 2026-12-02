@@ -1,0 +1,219 @@
+name: Sign catalog
+
+on:
+  # Every push signs again, so a run refused because main moved on is always followed by one that
+  # signs the tip.
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sign-catalog
+  cancel-in-progress: false
+
+env:
+  TARN_REPOSITORY: Quavon-dev/tarn-browser
+  TARN_COMMIT: 92b0b7dcfeb0a7ab1c55e7a8f427da076dbd62c2
+
+jobs:
+  # The signer is built and hashed here; the signing key never enters a job that compiles code.
+  signer:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      sha256: ${{ steps.hash.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.TARN_REPOSITORY }}
+          ref: ${{ env.TARN_COMMIT }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: "1.99.1"
+      - run: cargo build --release --locked -p filter-bundle
+      - id: hash
+        run: |
+          mkdir -p signer
+          cp target/release/filter-bundle signer/
+          echo "sha256=$(sha256sum signer/filter-bundle | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signer
+          path: signer/
+          if-no-files-found: error
+
+  # Nothing is signed or published unless the catalog passes the same checks as a pull request.
+  check:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/check.yml
+
+  index:
+    needs: check
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # A re-run of an older run must not sign an older catalog as new, and no signed index may drop
+      # a revocation the published one has.
+      - name: Sign only the tip of main, keeping every revocation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          tip="$(git ls-remote "https://github.com/$REPO" refs/heads/main | cut -f1)"
+          [ -n "$tip" ] && [ "$tip" = "$SHA" ] || { echo "::error::this run is for $SHA, but main is at ${tip:-unknown}; start a new run"; exit 1; }
+          if ! assets="$(gh release view catalog --repo "$REPO" --json assets --jq '.assets[].name' 2>&1)"; then
+            grep -q "release not found" <<< "$assets" || { echo "::error::$assets"; exit 1; }
+          elif grep -qx index.json <<< "$assets"; then
+            gh release download catalog --repo "$REPO" --pattern index.json --output published.json
+            jq -e --slurpfile new catalog.json '(.revoked // []) - ($new[0].revoked // []) == []' published.json > /dev/null ||
+              { echo "::error::catalog.json drops a revocation of the published index"; exit 1; }
+          fi
+      - name: Stamp version and date
+        run: |
+          now="$(date -u +%s)"
+          mkdir -p unsigned
+          jq --argjson now "$now" '{kind, version: $now, created: $now, themes, revoked}' catalog.json > unsigned/index.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned
+          path: unsigned/
+          if-no-files-found: error
+
+  sign:
+    needs: [signer, index]
+    runs-on: ubuntu-24.04
+    # CATALOG_SIGNING_KEY lives in this environment, which only main may use.
+    environment: catalog-signing
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signer
+          path: input
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned
+          path: input/unsigned
+      - name: Sign
+        env:
+          CATALOG_SIGNING_KEY: ${{ secrets.CATALOG_SIGNING_KEY }}
+          SIGNER_SHA256: ${{ needs.signer.outputs.sha256 }}
+        run: |
+          echo "$SIGNER_SHA256  input/filter-bundle" | sha256sum --check --strict
+          chmod +x input/filter-bundle
+          umask 077
+          key="$RUNNER_TEMP/catalog.key"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$CATALOG_SIGNING_KEY" > "$key"
+          input/filter-bundle catalog --kind theme --in input/unsigned/index.json --key "$key" --out signed
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed
+          path: signed/
+          if-no-files-found: error
+
+  publish:
+    needs: sign
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed
+          path: signed
+      # Checked again here, since re-running this job skips index: only the tip of main, and only an
+      # index newer than the published one that keeps all its revocations.
+      - name: Publish to the catalog release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          tip="$(git ls-remote "https://github.com/$REPO" refs/heads/main | cut -f1)"
+          [ -n "$tip" ] && [ "$tip" = "$SHA" ] || { echo "::error::this run is for $SHA, but main is at ${tip:-unknown}; start a new run"; exit 1; }
+          if ! assets="$(gh release view catalog --repo "$REPO" --json assets --jq '.assets[].name' 2>&1)"; then
+            grep -q "release not found" <<< "$assets" || { echo "::error::$assets"; exit 1; }
+            gh release create catalog --repo "$REPO" --title "Catalog" --notes "Signed index of the official Tarn themes." --latest=false
+          elif grep -qx index.json <<< "$assets"; then
+            gh release download catalog --repo "$REPO" --pattern index.json --output published.json
+            jq -e --slurpfile new signed/index.json '.version < $new[0].version and ((.revoked // []) - ($new[0].revoked // []) == [])' published.json > /dev/null ||
+              { echo "::error::the signed index is not newer than the published one or drops a revocation"; exit 1; }
+          fi
+          gh release upload catalog --repo "$REPO" --clobber signed/index.json signed/index.sig
+
+  # The store website is built from the files the sign job produced; only deploy can write to Pages.
+  site:
+    needs: publish
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed
+          path: signed
+      - name: Build only what the catalog release holds, for the tip of main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          tip="$(git ls-remote "https://github.com/$REPO" refs/heads/main | cut -f1)"
+          [ -n "$tip" ] && [ "$tip" = "$SHA" ] || { echo "::error::this run is for $SHA, but main is at ${tip:-unknown}; start a new run"; exit 1; }
+          gh release download catalog --repo "$REPO" --pattern index.json --output published.json
+          cmp --silent published.json signed/index.json || { echo "::error::the catalog release holds another index; start a new run"; exit 1; }
+      - name: Build the store website
+        run: python3 -I site/store.py build --index signed/index.json --sig signed/index.sig --root . --out _site
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site/
+
+  deploy:
+    needs: site
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: Deploy only for the tip of main
+        env:
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          tip="$(git ls-remote "https://github.com/$REPO" refs/heads/main | cut -f1)"
+          [ -n "$tip" ] && [ "$tip" = "$SHA" ] || { echo "::error::this run is for $SHA, but main is at ${tip:-unknown}; start a new run"; exit 1; }
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # GitHub turns off scheduled workflows after 60 days without a commit; Tarn refuses an index older
+  # than 30 days. Enabling the workflow again through the API keeps the weekly signing on.
+  keepalive:
+    needs: publish
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - name: Keep the schedule enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: gh api --method PUT "repos/$REPO/actions/workflows/sign.yml/enable"

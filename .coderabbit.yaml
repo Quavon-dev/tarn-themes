@@ -1,0 +1,18 @@
+language: en-US
+tone_instructions: "Terse and factual. Flag security, privacy and correctness problems first."
+reviews:
+  profile: assertive
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  auto_review:
+    enabled: true
+    drafts: false
+  path_instructions:
+    - path: "catalog.json"
+      instructions: |
+        The signed catalog of official Tarn themes; every entry is trusted as Official. Check each entry's `url` is `https://github.com/Quavon-dev/tarn-themes/releases/download/<id>-<version>/theme.css`, `id` is lowercase letters, digits and `-` (at most 64), `sha256` is 64 lowercase hex digits and matches `themes/<id>/theme.css`, `size` is at most 262144, `scheme` is `dark` or `light`, and `hosts` is empty unless `page_css` is true and as narrow as the theme needs. Entries are never removed from `revoked`; a removed or replaced theme must be added there.
+    - path: "themes/**"
+      instructions: "Each `theme.css` must follow Tarn's theme reference (docs/themes.md in Quavon-dev/tarn-browser): no `url()` or other loading function in website styles, text colours at least 60 % opaque, and no attempt to restyle security UI."
+    - path: ".github/workflows/**"
+      instructions: "Every action pinned by full commit SHA with a version comment; minimal `permissions`; `persist-credentials: false`; no `${{ }}` of untrusted input inside `run:`; the signing key stays in the `catalog-signing` environment and never enters a job that compiles code or reads pull request content."

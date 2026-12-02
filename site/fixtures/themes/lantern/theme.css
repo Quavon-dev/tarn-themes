@@ -1,0 +1,11 @@
+@tarn-theme { name: "Lantern"; author: "Fixture Labs"; version: "0.3"; scheme: dark; }
+
+:root {
+  --tarn-backdrop: #1a1408;
+  --tarn-sidebar: linear-gradient(200deg, #2a210d, #1f180a);
+  --tarn-surface: #30260f;
+  --tarn-accent: #d49a1e;
+  --tarn-text: #fff6e0;
+  --tarn-muted: #fff0c8b0;
+  --tarn-search-effect: glow;
+}

@@ -1,0 +1,32 @@
+{
+  "kind": "tarn-theme-catalog",
+  "themes": [
+    {
+      "id": "ember",
+      "name": "Ember",
+      "description": "Warm charcoal and glowing orange, with flames around the search field.",
+      "author": "Tarn",
+      "version": "1",
+      "scheme": "dark",
+      "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/ember-1/theme.css",
+      "sha256": "66c8314a98a1bb1675d29b0df8d5a1cbfadf65157c34260808f6f96a715c6b1a",
+      "size": 932,
+      "page_css": false,
+      "hosts": []
+    },
+    {
+      "id": "graphite",
+      "name": "Graphite",
+      "description": "Neutral greys with a quiet accent, for a browser that stays out of the way.",
+      "author": "Tarn",
+      "version": "1",
+      "scheme": "dark",
+      "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/graphite-1/theme.css",
+      "sha256": "ab85e7075c56c99844c4ebb0f0c49aafb70204f7c293fcb4e98f048cb04f82ea",
+      "size": 871,
+      "page_css": false,
+      "hosts": []
+    }
+  ],
+  "revoked": []
+}

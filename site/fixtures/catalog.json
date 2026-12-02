@@ -1,0 +1,47 @@
+{
+  "kind": "tarn-theme-catalog",
+  "themes": [
+    {
+      "id": "glacier",
+      "name": "Glacier",
+      "description": "Pale blue ice and white panels for bright rooms.",
+      "author": "Fixture Labs",
+      "version": "1.0",
+      "scheme": "light",
+      "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/glacier-1.0/theme.css",
+      "sha256": "601f109961c259191c2f25f0135eeaa3f3678c57d1bc5511f68c2f01b550d47c",
+      "size": 292,
+      "page_css": false,
+      "hosts": [],
+      "homepage": "https://example.com/glacier"
+    },
+    {
+      "id": "lantern",
+      "name": "Lantern",
+      "description": "Deep amber and a soft glow around the search field.",
+      "author": "Fixture Labs",
+      "version": "0.3",
+      "scheme": "dark",
+      "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/lantern-0.3/theme.css",
+      "sha256": "20e1b5787b5c0c8e48f1c629ef2c2ef13024f4471486a7ef70155c96e2a5627f",
+      "size": 321,
+      "page_css": false,
+      "hosts": []
+    },
+    {
+      "id": "moss",
+      "name": "Moss",
+      "description": "Forest greens for the browser, and a matching background on GitHub.",
+      "author": "Example <Tools> & Co",
+      "version": "2.1.0",
+      "scheme": "dark",
+      "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/moss-2.1.0/theme.css",
+      "sha256": "b681abafab8b36c4294a16119e3d6279231ec571f3b420de5e10b25e85df7320",
+      "size": 478,
+      "page_css": true,
+      "hosts": ["github.com"],
+      "homepage": "https://example.org/moss"
+    }
+  ],
+  "revoked": []
+}

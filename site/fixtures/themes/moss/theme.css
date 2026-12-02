@@ -1,0 +1,13 @@
+@tarn-theme { name: "Moss"; author: "Example <Tools> & Co"; version: "2.1.0"; scheme: dark; }
+
+/* :root { --tarn-accent: #000000; } */
+:root {
+  --tarn-backdrop: linear-gradient(170deg, #17211a, #0f1611);
+  --tarn-sidebar: linear-gradient(180deg, #1f2d23, #18231b);
+  --tarn-surface: #24352a;
+  --tarn-accent: #4f8a5b;
+  --tarn-text: rgb(236 244 238);
+  --tarn-muted: #d4e4d8b8;
+}
+
+@tarn-site github.com { :root { --tarn-accent: #ff0000; } body { background-color: #0f1611; } }

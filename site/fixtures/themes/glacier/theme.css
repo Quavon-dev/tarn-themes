@@ -1,0 +1,10 @@
+@tarn-theme { name: "Glacier"; author: "Fixture Labs"; version: "1.0"; scheme: light; }
+
+:root {
+  --tarn-backdrop: linear-gradient(160deg, #f2f7fb, #e3edf5);
+  --tarn-sidebar: #dce9f3;
+  --tarn-surface: #ffffff;
+  --tarn-accent: #2b7bb9;
+  --tarn-text: #10273b;
+  --tarn-muted: #2a4660c7;
+}
