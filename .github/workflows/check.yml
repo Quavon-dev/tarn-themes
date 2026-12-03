@@ -19,7 +19,7 @@ env:
 
 jobs:
   # Signs the catalog with a throwaway key, which runs the same checks Tarn applies to the index,
-  # checks every theme and effect file and the store fields against its entry, and builds the store website from
+  # checks every theme, effect and backdrop file and the store fields against its entry, and builds the store website from
   # the fixtures. No secret is used.
   check:
     runs-on: ubuntu-24.04
@@ -43,19 +43,21 @@ jobs:
       - name: The index is one Tarn accepts
         run: |
           now="$(date -u +%s)"
-          jq --argjson now "$now" '{kind, version: $now, created: $now, themes, effects: (.effects // []), revoked}' catalog/catalog.json > index.json
+          jq --argjson now "$now" '{kind, version: $now, created: $now, themes, effects: (.effects // []), backdrops: (.backdrops // []), revoked}' catalog/catalog.json > index.json
           umask 077
           tarn/target/release/filter-bundle keygen | sed -n 's/^FILTER_SIGNING_KEY=//p' > "$RUNNER_TEMP/throwaway.key"
           tarn/target/release/filter-bundle catalog --kind theme --in index.json --key "$RUNNER_TEMP/throwaway.key" --out out
       - name: The store checks refuse bad entries
         run: python3 -I -m unittest discover -s catalog/site
+      - name: The PNG to frame converter works
+        run: python3 -I -m unittest discover -s catalog/tools
       - name: Every entry's store fields and theme file are valid
         run: python3 -I catalog/site/store.py check catalog/catalog.json --root catalog
       - name: The store website builds from the fixtures
         run: |
           python3 -I catalog/site/store.py check catalog/site/fixtures/catalog.json --root catalog/site/fixtures
           now="$(date -u +%s)"
-          jq --argjson now "$now" '{kind, version: $now, created: $now, themes, effects: (.effects // []), revoked}' catalog/site/fixtures/catalog.json > fixture-index.json
+          jq --argjson now "$now" '{kind, version: $now, created: $now, themes, effects: (.effects // []), backdrops: (.backdrops // []), revoked}' catalog/site/fixtures/catalog.json > fixture-index.json
           tarn/target/release/filter-bundle catalog --kind theme --in fixture-index.json --key "$RUNNER_TEMP/throwaway.key" --out fixture-signed
           python3 -I catalog/site/store.py build --index fixture-signed/index.json --sig fixture-signed/index.sig --root catalog/site/fixtures --out fixture-site
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -64,9 +66,9 @@ jobs:
           path: fixture-site/
           if-no-files-found: error
           retention-days: 7
-      - name: Every released theme and effect matches its entry
+      - name: Every released theme, effect and backdrop matches its entry
         run: |
-          jq -r '(.themes[] | ["theme", 262144] + [.id, .url, .sha256, (.size | tostring)]), ((.effects // [])[] | ["effect", 16384] + [.id, .url, .sha256, (.size | tostring)]) | @tsv' catalog/catalog.json |
+          jq -r '(.themes[] | ["theme", 262144] + [.id, .url, .sha256, (.size | tostring)]), ((.effects // [])[] | ["effect", 16384] + [.id, .url, .sha256, (.size | tostring)]), ((.backdrops // [])[] | ["backdrop", 262144] + [.id, .url, .sha256, (.size | tostring)]) | @tsv' catalog/catalog.json |
             while IFS=$'\t' read -r item limit id url sha256 size; do
               [[ "$id" =~ ^[a-z0-9-]{1,64}$ ]] || { echo "::error::an entry has an invalid id"; exit 1; }
               case "$url" in

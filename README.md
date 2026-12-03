@@ -1,7 +1,7 @@
 # Tarn themes
 
-The official catalog of [Tarn](https://github.com/Quavon-dev/tarn-browser) themes and search bar
-effects. Tarn labels them **Official**; install them from
+The official catalog of [Tarn](https://github.com/Quavon-dev/tarn-browser) themes, search bar
+effects and backdrops. Tarn labels them **Official**; install them from
 [themes.tarnbrowser.com](https://themes.tarnbrowser.com).
 
 A Tarn theme is one CSS file that restyles the browser chrome and, if it says so, the pages you
@@ -10,7 +10,7 @@ described in Tarn's [`docs/themes.md`](https://github.com/Quavon-dev/tarn-browse
 
 ## How the catalog works
 
-- `catalog.json` lists the themes and the effects. The **Sign catalog** workflow adds `version` and `created`,
+- `catalog.json` lists the themes, the effects and the backdrops. The **Sign catalog** workflow adds `version` and `created`,
   signs the result with the catalog's ed25519 key and publishes `index.json` and `index.sig` to the
   `catalog` release. Tarn downloads both from
   `https://github.com/Quavon-dev/tarn-themes/releases/download/catalog/`.
@@ -18,10 +18,10 @@ described in Tarn's [`docs/themes.md`](https://github.com/Quavon-dev/tarn-browse
   app, its `version` is not older than the last one it saw, and it is at most 30 days old. The
   workflow signs again every week so the index stays fresh.
 - Every theme is mirrored as a release asset of this repository and kept in `themes/<id>/theme.css`,
-  every effect in `effects/<id>/effect.css`; Tarn never fetches a catalog file from anywhere else,
+  every effect in `effects/<id>/effect.css`, every backdrop in `backdrops/<id>/backdrop.css`; Tarn never fetches a catalog file from anywhere else,
   and checks its SHA-256 at install.
-- `revoked` lists themes and effects (`id` and `sha256`) Tarn must withdraw. Entries are never
-  removed from it. Ids are unique across themes and effects.
+- `revoked` lists themes, effects and backdrops (`id` and `sha256`) Tarn must withdraw. Entries are
+  never removed from it. Ids are unique across themes, effects and backdrops.
 
 Public key (base64): `ZY31RyyKhQLZSKAptdcJyJq+O0Tz/dHAnjw31bKOhCg=`
 
@@ -141,28 +141,120 @@ the file's `--tarn-effect`, `url` is exactly
 `https://github.com/Quavon-dev/tarn-themes/releases/download/<id>-<version>/effect.css`, and `size`
 is at most 16384 bytes. The **Check** workflow checks effects like themes, release asset included.
 
+## Backdrops
+
+A backdrop is what Tarn draws behind the start card, where the fog sits by default: up to four
+layers that Tarn's own renderer draws from a declarative file, with no code, images or network. A
+user picks one under Settings › Appearance › Backdrop whatever theme they use; it reacts to the
+pointer on the start page only, and stays still when the user reduces motion. One UTF-8 file of at
+most 256 KiB:
+
+```css
+@tarn-backdrop { name: "Night Rain"; author: "Example Author"; version: "1"; }
+@tarn-layer gradient  { kind: radial; colors: #0b1022, #1b2a55; speed: 10; }
+@tarn-layer particles { shape: line; count: 300; motion: fall; angle: 100; size: 1 3; colors: #8ab4ff80; speed: 70; }
+@tarn-layer sprite {
+  style: tiles; tile: 6; motion: flutter; count: 12; depth: 3; frame-rate: 6;
+  colors: #8ab4ff; react: avoid; reach: 30; strength: 60;
+  frame: "..33..33.." ".3443.3443" "..4442444." "...3.1.3.." "..3...3...";
+  frame: "....33...." "...3443..." "..4442444." "...3.1.3.." "..3...3...";
+}
+```
+
+Exactly one `@tarn-backdrop` block (`name`, `author`, `version`, as for effects), then zero to four
+`@tarn-layer <type>` blocks, drawn first to last; zero layers draws nothing. Every layer takes
+`opacity`, `speed`, `reach` and `strength` (0 to 100), `colors` (one to four hex, `rgb()`, `hsl()`,
+CSS named colours or `transparent`, alpha allowed) and `react` (`none`, `avoid`, `follow` or `scatter`). The types and their own properties (numbers
+0 to 100 unless a range is given; keywords are written without quotes):
+
+| Type | Properties |
+|---|---|
+| `gradient` | `kind` (`linear`, `radial`, `conic`), `angle` 0–360 |
+| `particles` | `shape` (`dot`, `star`, `square`, `line`, `glyph`), `glyph` (one printable ASCII character other than a space, in quotes), `count` 1–400, `size` `<size>` or `<min> <max>` 1–32 px, `motion` (`fall`, `rise`, `drift`, `twinkle`, `orbit`), `angle` 0–360 |
+| `waves` | `count` 1–8, `amplitude`, `thickness` 1–32 |
+| `blobs` | `count` 1–8, `softness`, `size` |
+| `grid` | `kind` (`flat`, `perspective`), `spacing` 4–64 px |
+| `glyphs` | `chars` (2 to 16 printable ASCII characters in quotes, dark to bright), `density` |
+| `sprite` | `frame` (repeated once per frame, 1 to 32 frames of quoted rows, at most 120 columns × 60 rows of printable ASCII), `style` (`ascii`, `tiles`), `tile` 2–24 px, `frame-rate` 1–24, `motion` (`walk`, `float`, `bounce`, `orbit`, `flutter`, `still`), `position` (`center`, `top`, `bottom`, `left`, `right`, `top-left`, `top-right`, `bottom-left`, `bottom-right`), `count` 1–12, `depth` 1–3, `scale` 1–4 |
+| `creature` | see [Creatures](#creatures) |
+
+In a `tiles` sprite the digits `1` to `4` are tile shades, `.` and space are empty, and any other
+character is an accent on a faint tile. Counts and `depth` are whole
+numbers. The format is described in Tarn's
+[`docs/themes.md`](https://github.com/Quavon-dev/tarn-browser/blob/main/docs/themes.md).
+
+Tarn ignores an unknown property or a value out of range and keeps the default; this catalog
+refuses both, and also a quoted keyword, a header field other than `name`, `author` and `version`, a
+second `@tarn-backdrop` block, a file with anything besides those blocks, more than four layers, a sprite
+without frames, a frame row with a quote or backslash, and `url()`, `var()` or any other function
+that loads or reads something. A theme can carry a backdrop by holding the same `@tarn-layer`
+blocks, checked the same way; the store lists it under **Includes a backdrop**.
+
+`tools/png-to-frame.py` (Python 3, standard library only) turns small 8-bit greyscale, RGB or RGBA
+PNGs (non-interlaced, at most 120×60 pixels) into `frame:` lines for a `tiles` sprite, one per
+image: brightness becomes the digits `1` to `4`, transparent pixels and pixels darker than
+`--threshold` (default 32) stay `.`:
+
+```sh
+python3 -I tools/png-to-frame.py --threshold 40 wings-open.png wings-closed.png
+```
+
+### Creatures
+
+A `creature` layer draws animals that move, react and change pose, described by formulas, `@mode`
+and `@part` blocks; the grammar is in the
+[Creatures](https://github.com/Quavon-dev/tarn-browser/blob/main/docs/themes.md#creatures) section of
+Tarn's `docs/themes.md`. This catalog checks a creature layer only structurally: printable ASCII
+and whitespace only, no `url()`, `var()` or other loading function, nested blocks only `@part` or
+`@mode` and no deeper, at most two creature layers in a file and still at most four layers in all.
+Tarn's own parser checks the rest in full: it refuses a file it cannot read and ignores an invalid
+property, formula or part with a warning, so a creature backdrop should parse without warnings
+before it is listed. Themes may carry creature layers under the same rules.
+
+The official creature backdrops are ported from
+[ascii-animals](https://github.com/DesignerStephen1/ascii-animals) (MIT, Copyright (c) 2026 drewdi
+and Stephen Zhang); each file carries the licence notice: Blue Morpho (`butterflies`), Koi Pond
+(`koi`), Jellyfish (`jellyfish`), Dragonflies (`dragonflies`), Leopard Frogs (`frogs`),
+Red-crowned Cranes (`cranes`) and Shore Crabs (`crabs`).
+
+### Adding or updating a backdrop
+
+As for an effect: a release tagged `<id>-<version>` with the file attached as `backdrop.css`, the
+same file as `backdrops/<id>/backdrop.css`, and an entry in the `backdrops` list of `catalog.json`
+with the effect fields except `kind`, plus `layers`, the number of `@tarn-layer` blocks in the file
+(0 to 4), and `reacts`, `true` when any layer has a `react` other than `none` or a creature layer
+has `click: food`, else `false`. Tarn
+refuses a downloaded file whose layers or reactions differ from them, and so does this catalog's
+check. `url` is exactly
+`https://github.com/Quavon-dev/tarn-themes/releases/download/<id>-<version>/backdrop.css`, and
+`size` is at most 262144 bytes. An optional `backdrops/<id>/preview.svg` (at most 200 KB, starting
+with `<svg`, holding only the elements and attributes Tarn's preview writer emits, without a doctype,
+entities, comments or processing instructions) replaces the
+store's sketch preview; Tarn never reads it.
+
 ## Store website
 
 [themes.tarnbrowser.com](https://themes.tarnbrowser.com) lists the catalog with search, the filters
-**Themes**, **Effects**, **Themes with an effect**, **Dark** and **Light**, and a page per theme or
-effect with a preview drawn from its own colours. Each page has an **Install in Tarn** button, which
-links to `https://themes.tarnbrowser.com/install/<id>` for themes and effects alike. Tarn recognises
+**Themes**, **Effects**, **Backdrops**, **Themes with an effect**, **Includes a backdrop**, **Dark** and
+**Light**, and a page per theme, effect or backdrop with a preview drawn from its own colours. Each page has an **Install in Tarn** button, which
+links to `https://themes.tarnbrowser.com/install/<id>` for themes, effects and backdrops alike. Tarn recognises
 that link when you click it and opens its own confirmation from its verified catalog copy; the
 website has no other channel into the browser. Settings › Appearance in
 Tarn keeps Browse Themes and Check for Updates.
 
 After every signing run, the **Sign catalog** workflow builds the site from the index it just
 signed and deploys it to GitHub Pages. `site/store.py` (Python 3, standard library only) checks the
-store fields and that each `themes/<id>/theme.css` and `effects/<id>/effect.css` matches its signed
-entry, and writes plain HTML, the stylesheet and a small search script; `/index.json` and
-`/index.sig` are the signed files, byte for byte, and `/search.json` lists id, type (`theme` or
-`effect`), name, description, author, and the scheme and any effect of a theme or the kind of an
-effect. Theme previews use only six tokens (`--tarn-backdrop`, `--tarn-sidebar`, `--tarn-surface`,
+store fields and that each `themes/<id>/theme.css`, `effects/<id>/effect.css` and
+`backdrops/<id>/backdrop.css` matches its signed entry, and writes plain HTML, the stylesheet and a small search script; `/index.json` and
+`/index.sig` are the signed files, byte for byte, and `/search.json` lists id, type (`theme`,
+`effect` or `backdrop`), name, description, author, and the scheme and any effect of a theme, the
+kind of an effect and the layer types of a backdrop or a theme with one. Theme previews use only six tokens (`--tarn-backdrop`, `--tarn-sidebar`, `--tarn-surface`,
 `--tarn-accent`, `--tarn-text`, `--tarn-muted`) from the file's top-level `:root`, and only when
 they are hex colours or `linear-gradient(<n>deg, <hex>, <hex>)`; anything else shows Tarn's
 default. Effect previews are a CSS animation (still when the visitor reduces motion) in the
-effect's `--tarn-effect-colors`, only when they are all hex colours. No other CSS of a theme or an
-effect reaches the site. The pages load nothing from other sites: the Geist and Funnel Display fonts
+effect's `--tarn-effect-colors`, only when they are all hex colours. Backdrop previews are the
+checked `preview.svg` shown as an image, or a CSS sketch in the hex colours of its layers. No other
+CSS of a theme, an effect or a backdrop reaches the site. The pages load nothing from other sites: the Geist and Funnel Display fonts
 are served from `site/static/fonts/` under the SIL Open Font License, whose text sits next to them.
 
 GitHub Pages cannot send response headers, so each page sets its Content Security Policy in a
@@ -175,12 +267,13 @@ Build it locally from a signed index:
 
 ```sh
 python3 -I -m unittest discover -s site
+python3 -I -m unittest discover -s tools
 python3 -I site/store.py check catalog.json --root .
 python3 -I site/store.py build --index index.json --sig index.sig --root . --out _site
 python3 -m http.server --bind 127.0.0.1 --directory _site
 ```
 
-`site/fixtures/` holds a catalog of fictional themes and effects that the **Check** workflow signs with a
+`site/fixtures/` holds a catalog of fictional themes, effects and backdrops that the **Check** workflow signs with a
 throwaway key and builds as a preview (the `fixture-site` artifact). It is never published.
 
 ## Trademarks

@@ -75,7 +75,7 @@
         haystacks = new Map(
           entries.map((entry) => [
             entry.id,
-            normalize([entry.name, entry.description, entry.author, entry.type, entry.scheme, entry.kind, entry.effect, ...(cardLabels.get(entry.id) || [])].filter(Boolean).join(" ")),
+            normalize([entry.name, entry.description, entry.author, entry.type, entry.scheme, entry.kind, entry.effect, ...(entry.layers || []), ...(cardLabels.get(entry.id) || [])].filter(Boolean).join(" ")),
           ])
         );
         if (!input.value) {

@@ -102,11 +102,251 @@ INVALID_EFFECTS = {
     "effect speed in percent": lambda c, root: rewrite_northern(c, root, NORTHERN.replace(b"--tarn-effect: aurora;", b"--tarn-effect: aurora; --tarn-effect-speed: 40%;")),
     "effect with four colours": lambda c, root: rewrite_northern(c, root, NORTHERN.replace(b"--tarn-effect: aurora;", b"--tarn-effect: aurora; --tarn-effect-colors: #111, #222, #333, #444;")),
     "effect colour as url()": lambda c, root: rewrite_northern(c, root, NORTHERN.replace(b"#3DDC97,", b"url(https://example.com/x.png),")),
+    "effect colour with a trailing dot": lambda c, root: rewrite_northern(c, root, NORTHERN.replace(b"#3DDC97,", b"rgb(5. 2 3),")),
+    "effect name with a leading space": lambda c, root: (rewrite_northern(c, root, NORTHERN.replace(b'name: "Northern Lights"', b'name: " Northern Lights"')), c["effects"][0].update(name=" Northern Lights")),
     "effect with empty colours": lambda c, root: rewrite_northern(c, root, NORTHERN.replace(b"--tarn-effect: aurora;", b"--tarn-effect: aurora; --tarn-effect-colors: ;")),
     "effect name with a bidi control": effect_field("name", "North\u202eern"),
     "effect description too long": effect_field("description", "d" * 301),
     "an effect folder without an entry": lambda c, root: (root / "effects/stray").mkdir(),
     "an effect kept under themes": lambda c, root: shutil.copytree(root / "effects/northern", root / "themes/northern"),
+}
+
+NIGHT_RAIN = (FIXTURES / "backdrops/night-rain/backdrop.css").read_bytes()
+BLANK = (FIXTURES / "backdrops/blank/backdrop.css").read_bytes()
+HARBOUR = (FIXTURES / "themes/harbour/theme.css").read_bytes()
+SVG = (FIXTURES / "backdrops/night-rain/preview.svg").read_bytes()
+
+
+def backdrop_field(key, value, n=0):
+    return lambda c, root: c["backdrops"][n].__setitem__(key, value)
+
+
+def rewrite(c, root, item, n, entry_id, data):
+    (root / f"{item}s/{entry_id}/{item}.css").write_bytes(data)
+    c[f"{item}s"][n].update(sha256=hashlib.sha256(data).hexdigest(), size=len(data))
+
+
+def night_rain(data):
+    return lambda c, root: rewrite(c, root, "backdrop", 0, "night-rain", data)
+
+
+def blank_with(text, layers=1, reacts=False):
+    return lambda c, root: (rewrite(c, root, "backdrop", 1, "blank", BLANK + text.encode()), c["backdrops"][1].update(layers=layers, reacts=reacts))
+
+
+def harbour_with(text):
+    return lambda c, root: rewrite(c, root, "theme", 3, "harbour", HARBOUR + text.encode())
+
+
+def svg(data):
+    return lambda c, root: (root / "backdrops/night-rain/preview.svg").write_bytes(data)
+
+
+def svg_symlink(c, root):
+    path = root / "backdrops/night-rain/preview.svg"
+    shutil.copyfile(path, root / "preview.svg")
+    path.unlink()
+    path.symlink_to(root / "preview.svg")
+
+
+def frame(rows=1, cols=1, char="1"):
+    return "frame: " + " ".join('"' + char * cols + '"' for _ in range(rows)) + ";"
+
+
+def sprite(*extra, frames=1):
+    return "sprite { " + " ".join([frame()] * frames + list(extra)) + " }"
+
+
+INVALID_BACKDROPS = {
+    "backdrop id shared with an effect": lambda c, root: c["backdrops"][0].update(id="northern", url=f"{RELEASE}northern-1.0/backdrop.css"),
+    "backdrop id twice": lambda c, root: c["backdrops"].append(copy.deepcopy(c["backdrops"][0])),
+    "backdrop entry not an object": lambda c, root: c["backdrops"].append("blank"),
+    "backdrops not a list": lambda c, root: c.__setitem__("backdrops", {"blank": {}}),
+    "backdrop without a sha256": lambda c, root: c["backdrops"][0].pop("sha256"),
+    "backdrop url named effect.css": backdrop_field("url", f"{RELEASE}night-rain-1.0/effect.css"),
+    "backdrop url with another tag": backdrop_field("url", f"{RELEASE}night-rain-2/backdrop.css"),
+    "backdrop size above 256 KiB": backdrop_field("size", 262145),
+    "backdrop sha256 of another file": backdrop_field("sha256", "0" * 64),
+    "backdrop file changed": lambda c, root: (root / "backdrops/night-rain/backdrop.css").write_bytes(NIGHT_RAIN + b"\n"),
+    "backdrop file missing": lambda c, root: (root / "backdrops/night-rain/backdrop.css").unlink(),
+    "backdrop file larger than 256 KiB": night_rain(NIGHT_RAIN + b"/*" + b"x" * 262144 + b"*/"),
+    "backdrop name other than the file's": backdrop_field("name", "Day Rain"),
+    "backdrop layers other than the file's": backdrop_field("layers", 3),
+    "backdrop reacts other than the file's": backdrop_field("reacts", False),
+    "backdrop without layers": lambda c, root: c["backdrops"][0].pop("layers"),
+    "backdrop without reacts": lambda c, root: c["backdrops"][0].pop("reacts"),
+    "backdrop layers as true": backdrop_field("layers", True),
+    "backdrop reacts as 1": backdrop_field("reacts", 1),
+    "backdrop author other than the file's": backdrop_field("author", "Someone"),
+    "backdrop version other than the file's": lambda c, root: c["backdrops"][0].update(version="2", url=f"{RELEASE}night-rain-2/backdrop.css"),
+    "backdrop author too long": lambda c, root: (
+        c["backdrops"][1].__setitem__("author", "a" * 65),
+        rewrite(c, root, "backdrop", 1, "blank", BLANK.replace(b"Fixture Labs", b"a" * 65)),
+    ),
+    "backdrop file without @tarn-backdrop": night_rain(NIGHT_RAIN.replace(b"@tarn-backdrop", b"@tarn-effect")),
+    "backdrop file with two @tarn-backdrop blocks": night_rain(NIGHT_RAIN + b'@tarn-backdrop { name: "B"; }\n'),
+    "backdrop with five layers": night_rain(NIGHT_RAIN + b"@tarn-layer grid { spacing: 8; }\n"),
+    "backdrop file with another rule": night_rain(NIGHT_RAIN + b"body { color: red; }\n"),
+    "backdrop file with text outside blocks": night_rain(NIGHT_RAIN + b"--x: 1;\n"),
+    "backdrop file with an unclosed layer": blank_with("@tarn-layer gradient { speed: 10;"),
+    "backdrop meta block with url()": night_rain(NIGHT_RAIN.replace(b'version: "1.0";', b'version: "1.0"; icon: url(x);')),
+    "a backdrop folder without an entry": lambda c, root: (root / "backdrops/stray").mkdir(),
+    "a backdrop kept under effects": lambda c, root: shutil.copytree(root / "backdrops/blank", root / "effects/blank"),
+    "theme with five layers": harbour_with("@tarn-layer grid { spacing: 8; }\n" * 3),
+    "theme layer with a value Tarn ignores": harbour_with("@tarn-layer blobs { count: 9; }\n"),
+    "theme layer with url()": harbour_with("@tarn-layer gradient { colors: url(https://example.com/x.png); }\n"),
+    "theme layer of an unknown type": harbour_with("@tarn-layer video { speed: 1; }\n"),
+    "preview larger than 200 KB": svg(SVG[:-7] + b"<g>" + b" " * 204800 + b"</g></svg>"),
+    "preview with an XML declaration first": svg(b'<?xml version="1.0"?>' + SVG),
+    "preview with a script": svg(SVG.replace(b"</svg>", b"<script>alert(1)</script></svg>")),
+    "preview with a script in capitals": svg(SVG.replace(b"</svg>", b"<SCRIPT>alert(1)</SCRIPT></svg>")),
+    "preview with an event handler": svg(SVG.replace(b"<rect ", b'<rect onload="alert(1)" ')),
+    "preview with an external href": svg(SVG.replace(b"</svg>", b'<image href="https://example.com/a.png"/></svg>')),
+    "preview with an external xlink:href": svg(SVG.replace(b"</svg>", b"<use xlink:href='https://example.com/a.svg#x'/></svg>")),
+    "preview with an external url()": svg(SVG.replace(b'fill="url(#g0)"', b'fill="url(https://example.com/a.svg#g)"')),
+    "preview with a doctype": svg(SVG.replace(b"<defs>", b"<!DOCTYPE svg><defs>")),
+    "preview with a namespaced svg script": svg(SVG.replace(b"</svg>", b'<s:script xmlns:s="http://www.w3.org/2000/svg">alert(1)</s:script></svg>')),
+    "preview with a namespaced xhtml script": svg(SVG.replace(b"</svg>", b'<h:script xmlns:h="http://www.w3.org/1999/xhtml">alert(1)</h:script></svg>')),
+    "preview with a set to javascript:": svg(SVG.replace(b"</svg>", b'<set attributeName="href" to="javascript:alert(1)"/></svg>')),
+    "preview with a CSS-escaped url( in style": svg(SVG.replace(b"<defs>", b"<style>rect { fill: u\\72 l(https://example.com/a.svg#g) }</style><defs>")),
+    "preview with an xhtml iframe": svg(SVG.replace(b"</svg>", b'<h:iframe xmlns:h="http://www.w3.org/1999/xhtml" src="https://example.com/"/></svg>')),
+    "preview with a foreignObject": svg(SVG.replace(b"</svg>", b"<foreignObject><div>x</div></foreignObject></svg>")),
+    "preview with an onclick handler": svg(SVG.replace(b"<line ", b'<line onclick="alert(1)" ')),
+    "preview with an entity": svg(b'<svg xmlns="http://www.w3.org/2000/svg"><!ENTITY a "b"><text>&a;</text></svg>'),
+    "preview with a doctype and entity": svg(b'<!DOCTYPE svg [<!ENTITY a "javascript:x">]>' + SVG),
+    "preview with a CDATA section": svg(SVG.replace(b"..&lt;", b"<![CDATA[<script>]]>")),
+    "preview with a style attribute": svg(SVG.replace(b"<line ", b'<line style="fill: red" ')),
+    "preview with a namespaced attribute": svg(SVG.replace(b"<line ", b'<line xmlns:x="http://www.w3.org/1999/xlink" x:href="#g0" ')),
+    "preview with a local use": svg(SVG.replace(b"</svg>", b'<use href="#g0"/></svg>')),
+    "preview with an element outside the svg namespace": svg(SVG.replace(b"<line ", b'<line xmlns="http://example.com/" ')),
+    "preview with an undefined entity": svg(SVG.replace(b"..&lt;", b"&nbsp;")),
+    "preview that is not well formed": svg(SVG.replace(b"</svg>", b"<rect>")),
+    "preview through a symlink": svg_symlink,
+    "preview not UTF-8": svg(b"<svg>\xff</svg>"),
+}
+
+REFUSED_LAYERS = {
+    "an unknown layer type": "video { speed: 10; }",
+    "a layer without a type": "{ speed: 10; }",
+    "an unknown property": "gradient { blur: 10; }",
+    "another type's property": 'gradient { glyph: "x"; }',
+    "opacity above 100": "gradient { opacity: 101; }",
+    "opacity in percent": "gradient { opacity: 50%; }",
+    "speed below 0": "gradient { speed: -1; }",
+    "reach above 100": "blobs { reach: 100.5; }",
+    "strength as a word": "blobs { strength: high; }",
+    "five colours": "gradient { colors: #111, #222, #333, #444, #555; }",
+    "empty colours": "gradient { colors: ; }",
+    "a colour as url()": "gradient { colors: url(https://example.com/a.png); }",
+    "a colour as var()": "gradient { colors: var(--tarn-accent); }",
+    "a number as var()": "gradient { speed: var(--x); }",
+    "an important value": "gradient { speed: 10 !important; }",
+    "react outside the four": "blobs { react: chase; }",
+    "gradient kind outside the three": "gradient { kind: diamond; }",
+    "angle above 360": "gradient { angle: 361; }",
+    "particle count 0": "particles { count: 0; }",
+    "particle count above 400": "particles { count: 401; }",
+    "particle count with a fraction": "particles { count: 1.5; }",
+    "particle size below 1": "particles { size: 0 3; }",
+    "particle size above 32": "particles { size: 1 33; }",
+    "particle size min above max": "particles { size: 4 2; }",
+    "particle size of three numbers": "particles { size: 1 2 3; }",
+    "particle size with a comma": "particles { size: 1, 3; }",
+    "particle shape outside the five": "particles { shape: heart; }",
+    "glyph of two characters": 'particles { glyph: "xy"; }',
+    "glyph outside ASCII": 'particles { glyph: "é"; }',
+    "glyph unquoted": "particles { glyph: x; }",
+    "glyph a space": 'particles { glyph: " "; }',
+    "react quoted": 'blobs { react: "follow"; }',
+    "gradient kind quoted": "gradient { kind: 'radial'; }",
+    "particle shape quoted": 'particles { shape: "dot"; }',
+    "particle motion quoted": 'particles { motion: "fall"; }',
+    "grid kind quoted": 'grid { kind: "flat"; }',
+    "sprite style quoted": sprite('style: "tiles";'),
+    "sprite motion quoted": sprite('motion: "walk";'),
+    "position quoted": sprite('position: "top";'),
+    "a colour name Tarn does not know": "gradient { colors: banana; }",
+    "currentcolor": "gradient { colors: #111, currentcolor; }",
+    "particle motion outside the five": "particles { motion: spiral; }",
+    "wave count above 8": "waves { count: 9; }",
+    "wave thickness 0": "waves { thickness: 0; }",
+    "wave thickness above 32": "waves { thickness: 33; }",
+    "amplitude above 100": "waves { amplitude: 101; }",
+    "blob count above 8": "blobs { count: 9; }",
+    "softness below 0": "blobs { softness: -5; }",
+    "grid spacing below 4": "grid { spacing: 3; }",
+    "grid spacing above 64": "grid { spacing: 65; }",
+    "grid kind outside the two": "grid { kind: hex; }",
+    "one glyph character": 'glyphs { chars: "."; }',
+    "seventeen glyph characters": 'glyphs { chars: "' + "a" * 17 + '"; }',
+    "glyph characters outside ASCII": 'glyphs { chars: ".:ä"; }',
+    "glyph characters with a tab": 'glyphs { chars: ".:\t#"; }',
+    "density above 100": "glyphs { density: 101; }",
+    "a sprite without frames": "sprite { style: tiles; }",
+    "a sprite with 33 frames": sprite(frames=33),
+    "a frame 121 columns wide": "sprite { " + frame(cols=121) + " }",
+    "a frame 61 rows tall": "sprite { " + frame(rows=61) + " }",
+    "a frame outside ASCII": "sprite { " + frame(char="█") + " }",
+    "a frame with a control character": "sprite { " + frame(char="\x07") + " }",
+    "a frame row with an escape": 'sprite { frame: "a\\"b"; }',
+    "a frame without rows": "sprite { frame: ; }",
+    "a frame row unquoted": "sprite { frame: abc; }",
+    "a frame on another layer": "particles { " + frame() + " }",
+    "sprite style outside the two": sprite("style: pixel;"),
+    "tile below 2": sprite("tile: 1;"),
+    "tile above 24": sprite("tile: 25;"),
+    "frame rate 0": sprite("frame-rate: 0;"),
+    "frame rate above 24": sprite("frame-rate: 25;"),
+    "sprite count above 12": sprite("count: 13;"),
+    "depth 0": sprite("depth: 0;"),
+    "depth above 3": sprite("depth: 4;"),
+    "scale above 4": sprite("scale: 5;"),
+    "scale below 1": sprite("scale: 0.5;"),
+    "tile with a unit": sprite("tile: 6px;"),
+    "sprite motion outside the six": sprite("motion: swim;"),
+    "position outside the nine": sprite("motion: still;", "position: middle;"),
+    "a nested block": "gradient { :hover { speed: 1; } }",
+    "something that is not a property": "gradient { speed 10; }",
+}
+
+ACCEPTED_LAYERS = [
+    "gradient { opacity: 0; speed: 0; reach: 0; strength: 0; angle: 0; }",
+    "gradient { opacity: 100; speed: 100; reach: 100; strength: 100; angle: 360; kind: conic; }",
+    "gradient { colors: #111, #222222, #33333380, rgb(1 2 3 / 50%); }",
+    "gradient { kind: RADIAL; speed: 12.5; react: none; }",
+    "gradient { colors: RebeccaPurple, transparent, white, lightgoldenrodyellow; }",
+    "particles { size: 3; }",
+    "particles { size: 1.5 2.5; react: FOLLOW; }",
+    sprite("tile: 2.5;", "frame-rate: 7.5;", "scale: 1.5;"),
+    'particles { count: 1; size: 1 1; shape: glyph; glyph: "*"; motion: orbit; }',
+    "particles { count: 400; size: 1 32; glyph: '~'; }",
+    "waves { count: 1; thickness: 1; amplitude: 0; }",
+    "waves { count: 8; thickness: 32; amplitude: 100; }",
+    "blobs { count: 1; softness: 0; size: 0; }",
+    "blobs { count: 8; softness: 100; size: 100; react: scatter; }",
+    "grid { spacing: 4; kind: flat; }",
+    "grid { spacing: 64; kind: perspective; }",
+    'glyphs { chars: " ."; density: 0; }',
+    'glyphs { chars: " .,:;i+*?%S#@$&!"; density: 100; }',
+    sprite(frames=32),
+    "sprite { " + frame(rows=60, cols=120, char="~") + " }",
+    sprite("tile: 2;", "frame-rate: 1;", "count: 1;", "depth: 1;", "scale: 1;", "style: ascii;", "motion: still;", "position: bottom-right;"),
+    sprite("tile: 24;", "frame-rate: 24;", "count: 12;", "depth: 3;", "scale: 4;", "react: avoid;"),
+    "sprite { frame: \"\" '..1..' \"{;}:\"; }",
+]
+HEADER = '@tarn-backdrop { name: "T"; author: "T"; version: "1"; }\n'
+CREATURE = 'creature { seed: 2; --tail: "sin(t)"; @mode swim { duration: "rand(1, 2)"; next: swim; } @part spot eye { glyph: "o"; } }\n'
+OFFICIAL_CREATURES = {"butterflies": 2, "koi": 2, "jellyfish": 3, "dragonflies": 2, "frogs": 2, "cranes": 2, "crabs": 2}
+
+REFUSED_CREATURES = {
+    "a character outside printable ASCII": ('creature { @part spot eye { glyph: "\u00e9"; } }', "only printable ASCII characters and whitespace"),
+    "a control character": ('creature { aim: "t\u0007"; }', "only printable ASCII characters and whitespace"),
+    "url()": ("creature { grid: url(https://example.com/x.png); }", "must not use url\\(\\), var\\(\\)"),
+    "var() in a formula": ('creature { @mode swim { duration: "var(--x)"; } }', "must not use url\\(\\), var\\(\\)"),
+    "a block three levels deep": ('creature { @mode swim { @part spot eye { glyph: "o"; } } }', "must not hold nested blocks"),
+    "a nested block other than @part or @mode": ("creature { :hover { seed: 1; } }", "a nested block must be @part or @mode"),
+    "a declaration running into a block": ("creature { seed: 2 @mode swim { } }", "a nested block must be @part or @mode"),
+    "something that is not a property": ("creature { seed 2; }", "holds something that is not a property"),
 }
 
 INVALID = {
@@ -226,14 +466,19 @@ class StoreTest(unittest.TestCase):
         shutil.rmtree(self.tmp)
 
     def test_fixtures_are_valid(self):
-        self.assertEqual(sorted(store.check(self.catalog, self.root)), ["fireflies", "glacier", "lantern", "moss", "northern"])
+        self.assertEqual(sorted(store.check(self.catalog, self.root)), ["blank", "fireflies", "glacier", "harbour", "lantern", "moss", "night-rain", "northern"])
 
     def test_the_official_catalog_is_valid(self):
         catalog = json.loads((REPO / "catalog.json").read_text())
         checked = store.check(catalog, REPO)
-        self.assertEqual(sorted(checked), ["aurora", "ember", "flames", "glow", "graphite", "sparkle"])
+        self.assertEqual(sorted(checked), sorted(["aurora", "ember", "flames", "glow", "graphite", "sparkle", *OFFICIAL_CREATURES]))
         self.assertEqual([x["kind"] for x in catalog["effects"]], [x["id"] for x in catalog["effects"]])
         self.assertEqual((checked["ember"]["effect"], checked["graphite"]["effect"]), ("flames", None))
+        self.assertEqual({x["id"]: (x["layers"], x["reacts"]) for x in catalog["backdrops"]}, {i: (n, True) for i, n in OFFICIAL_CREATURES.items()})
+        for entry_id in OFFICIAL_CREATURES:
+            with self.subTest(entry_id):
+                self.assertEqual(checked[entry_id]["layers"][-1]["type"], "creature")
+                self.assertIsNotNone(checked[entry_id]["svg"])
 
     def test_invalid_effects_are_refused(self):
         for name, mutate in INVALID_EFFECTS.items():
@@ -255,7 +500,7 @@ class StoreTest(unittest.TestCase):
         reasons = {
             "effect kind outside the four": "kind must be one of glow, flames, aurora, sparkle",
             "effect kind other than the file's": "kind must be as in the effect file's --tarn-effect",
-            "effect id shared with a theme": "ids are unique across themes and effects",
+            "effect id shared with a theme": "ids are unique across themes, effects and backdrops",
             "effect url named theme.css": "url must be https://github.com/Quavon-dev/tarn-themes/releases/download/northern-1.2/effect.css",
             "effect url of a theme release": "already another entry's release",
             "effect size above 16 KiB": "size must be 1 to 16384 bytes",
@@ -279,7 +524,12 @@ class StoreTest(unittest.TestCase):
     def test_a_catalog_without_effects_is_valid(self):
         del self.catalog["effects"]
         shutil.rmtree(self.root / "effects")
-        self.assertEqual(sorted(store.check(self.catalog, self.root)), ["glacier", "lantern", "moss"])
+        self.assertEqual(sorted(store.check(self.catalog, self.root)), ["blank", "glacier", "harbour", "lantern", "moss", "night-rain"])
+
+    def test_a_catalog_without_backdrops_is_valid(self):
+        del self.catalog["backdrops"]
+        shutil.rmtree(self.root / "backdrops")
+        self.assertEqual(sorted(store.check(self.catalog, self.root)), ["fireflies", "glacier", "harbour", "lantern", "moss", "northern"])
 
     def test_effect_tokens_read_only_strict_values(self):
         self.assertEqual(store.effect_tokens(NORTHERN.decode()), ("aurora", ["#3ddc97", "#4c6fff", "#fff"], 3))
@@ -322,12 +572,12 @@ class StoreTest(unittest.TestCase):
         shutil.copytree(self.root / "effects/northern", self.root / "effects/moss")
         with self.assertRaises(store.Invalid) as raised:
             store.check(self.catalog, self.root)
-        self.assertIn("ids are unique across themes and effects", str(raised.exception))
+        self.assertIn("ids are unique across themes, effects and backdrops", str(raised.exception))
         self.assertNotIn("effects/moss: no catalog entry", str(raised.exception))
 
     def test_themes_with_an_effect_are_marked(self):
         checked = store.check(self.catalog, self.root)
-        self.assertEqual({k: v.get("effect") for k, v in checked.items() if "effect" in v}, {"glacier": None, "lantern": "glow", "moss": None})
+        self.assertEqual({k: v.get("effect") for k, v in checked.items() if "effect" in v}, {"glacier": None, "harbour": None, "lantern": "glow", "moss": None})
 
     def test_invalid_entries_are_refused(self):
         for name, mutate in INVALID.items():
@@ -491,9 +741,9 @@ class StoreTest(unittest.TestCase):
         self.assertNotIn("background-color", previews)
         self.assertNotIn("lantern", previews)
         search = json.loads(site[Path("search.json")])
-        self.assertEqual([x["id"] for x in search], ["fireflies", "glacier", "moss", "northern"])
-        self.assertEqual(search[1], {k: self.catalog["themes"][0][k] for k in ("id", "name", "description", "author", "scheme")} | {"type": "theme"})
-        self.assertEqual((search[0]["type"], search[0]["kind"]), ("effect", "sparkle"))
+        self.assertEqual([x["id"] for x in search], ["blank", "fireflies", "glacier", "harbour", "moss", "night-rain", "northern"])
+        self.assertEqual(search[2], {k: self.catalog["themes"][0][k] for k in ("id", "name", "description", "author", "scheme")} | {"type": "theme"})
+        self.assertEqual((search[1]["type"], search[1]["kind"]), ("effect", "sparkle"))
         pages = [p for p in site if p.suffix == ".html"]
         self.assertGreater(len(pages), 12)
         for path in pages:
@@ -536,18 +786,20 @@ class StoreTest(unittest.TestCase):
         self.assertNotIn("url(", previews)
         self.assertNotIn("#000000", previews)
         members = {
-            "index.html": ["fireflies", "glacier", "lantern", "moss", "northern"],
-            "category/themes/index.html": ["glacier", "lantern", "moss"],
+            "index.html": ["blank", "fireflies", "glacier", "harbour", "lantern", "moss", "night-rain", "northern"],
+            "category/themes/index.html": ["glacier", "harbour", "lantern", "moss"],
             "category/effects/index.html": ["fireflies", "northern"],
+            "category/backdrops/index.html": ["blank", "night-rain"],
             "category/with-effect/index.html": ["lantern"],
-            "scheme/dark/index.html": ["lantern", "moss"],
+            "category/with-backdrop/index.html": ["harbour"],
+            "scheme/dark/index.html": ["harbour", "lantern", "moss"],
             "scheme/light/index.html": ["glacier"],
         }
         for path, ids in members.items():
             with self.subTest(path):
                 html = site[path]
                 self.assertEqual(re.findall(r'<li class="card" data-id="([a-z0-9-]+)"', html), ids)
-                for key in ("themes", "effects", "with-effect", "dark", "light"):
+                for key in ("themes", "effects", "backdrops", "with-effect", "with-backdrop", "dark", "light"):
                     self.assertIn(f'data-filter="{key}"', html)
         self.assertIn('<input type="hidden" name="filter" value="with-effect">', site["category/with-effect/index.html"])
         self.assertIn('data-filters="themes dark with-effect"', site["index.html"])
@@ -574,6 +826,180 @@ class StoreTest(unittest.TestCase):
         self.assertNotIn("install/northern/index.html", site)
         self.assertNotIn("northern", site["previews.css"])
         self.assertNotIn("northern", site["search.json"])
+
+    def refused(self, mutate, name):
+        root = self.tmp / ("x-" + str(abs(hash(name))))
+        shutil.copytree(FIXTURES, root)
+        catalog = copy.deepcopy(self.catalog)
+        mutate(catalog, root)
+        return lambda: store.check(catalog, root)
+
+    def test_invalid_backdrops_are_refused(self):
+        for name, mutate in INVALID_BACKDROPS.items():
+            with self.subTest(name):
+                with self.assertRaises(store.Invalid):
+                    self.refused(mutate, name)()
+
+    def test_layer_values_tarn_ignores_are_refused(self):
+        for name, layer in REFUSED_LAYERS.items():
+            with self.subTest(name):
+                with self.assertRaises(store.Invalid):
+                    self.refused(blank_with(f"@tarn-layer {layer}\n"), name)()
+                with self.assertRaises(store.Invalid):
+                    store.backdrop_layers(HARBOUR.decode() + f"@tarn-layer {layer}\n")
+
+    def test_layer_values_at_their_limits_are_accepted(self):
+        for layer in ACCEPTED_LAYERS:
+            with self.subTest(layer[:60]):
+                self.assertEqual(len(store.backdrop_layers(HEADER + f"@tarn-layer {layer}\n", whole_file=True)), 1)
+        four = HEADER + "".join(f"@tarn-layer {layer}\n" for layer in ACCEPTED_LAYERS[:4])
+        self.assertEqual(len(store.backdrop_layers(four, whole_file=True)), 4)
+        self.assertEqual(store.backdrop_layers(HEADER, whole_file=True), [])
+        self.refused(blank_with("".join(f"@tarn-layer {layer}\n" for layer in ACCEPTED_LAYERS[-4:]), 4, True), "four at limits")()
+
+    def test_backdrop_refusals_name_their_reason(self):
+        reasons = {
+            "backdrop id shared with an effect": "ids are unique across themes, effects and backdrops",
+            "backdrop url named effect.css": "url must be https://github.com/Quavon-dev/tarn-themes/releases/download/night-rain-1.0/backdrop.css",
+            "backdrop size above 256 KiB": "size must be 1 to 262144 bytes",
+            "backdrop file changed": "backdrops/night-rain/backdrop.css does not match",
+            "backdrop name other than the file's": "name must be as in the backdrop file's @tarn-backdrop block",
+            "backdrop layers other than the file's": "layers and reacts must be as in the backdrop file \\(4 and true\\)",
+            "backdrop reacts other than the file's": "layers and reacts must be as in the backdrop file \\(4 and true\\)",
+            "backdrop layers as true": "layers must be a whole number",
+            "backdrop reacts as 1": "reacts must be true or false",
+            "backdrop file without @tarn-backdrop": "exactly one @tarn-backdrop block",
+            "backdrop with five layers": "at most 4 @tarn-layer blocks",
+            "backdrop file with another rule": "only its @tarn-backdrop block and @tarn-layer blocks",
+            "backdrop meta block with url()": "must not use url",
+            "a backdrop folder without an entry": "backdrops/stray: no catalog entry",
+            "theme with five layers": "^harbour: a backdrop has at most 4",
+            "theme layer with a value Tarn ignores": "count must be a whole number from 1 to 8",
+            "preview with a script": "preview.svg must start with <svg",
+            "preview through a symlink": "preview.svg is not a regular file",
+        }
+        for name, reason in reasons.items():
+            with self.subTest(name):
+                with self.assertRaisesRegex(store.Invalid, reason):
+                    self.refused(INVALID_BACKDROPS[name], name)()
+        layer_reasons = {
+            "an unknown layer type": "the layer type must be one of gradient, particles, waves, blobs, grid, glyphs, sprite",
+            "another type's property": "glyph is not a property of a gradient layer",
+            "opacity above 100": "opacity must be a number from 0 to 100",
+            "a colour as var()": "must not use url\\(\\), var\\(\\)",
+            "five colours": "colors must be one to 4 colours",
+            "particle size min above max": "size must be one number or two numbers",
+            "a sprite with 33 frames": "a sprite needs 1 to 32 frame declarations",
+            "a frame 121 columns wide": "frame must be 1 to 60 quoted rows of at most 120 printable ASCII characters",
+            "depth above 3": "depth must be a whole number from 1 to 3",
+        }
+        for name, reason in layer_reasons.items():
+            with self.subTest(name):
+                with self.assertRaisesRegex(store.Invalid, reason):
+                    store.backdrop_layers(HEADER + f"@tarn-layer {REFUSED_LAYERS[name]}\n", whole_file=True)
+
+    def test_backdrop_layers_are_read(self):
+        checked = store.check(self.catalog, self.root)
+        rain = checked["night-rain"]
+        self.assertEqual([layer["type"] for layer in rain["layers"]], ["gradient", "blobs", "particles", "sprite"])
+        self.assertEqual([layer["reacts"] for layer in rain["layers"]], [False, True, False, True])
+        self.assertEqual(rain["preview"]["bd-1"], "#0b1022")
+        self.assertEqual(rain["svg"], SVG)
+        self.assertEqual((checked["blank"]["layers"], checked["blank"]["svg"]), ([], None))
+        self.assertEqual([checked["blank"]["preview"][f"bd-{n}"] for n in range(1, 5)], store.BACKDROP_DEFAULTS)
+        self.assertEqual([layer["type"] for layer in checked["harbour"]["layers"]], ["waves", "glyphs"])
+        self.assertEqual({k: bool(v["layers"]) for k, v in checked.items() if "effect" in v}, {"glacier": False, "harbour": True, "lantern": False, "moss": False})
+
+    def test_preview_svg_may_hold_what_tarn_writes(self):
+        extras = (b'<circle cx="-3.50" cy="2.00" r="1.25" fill="url(#g0)" fill-opacity="0.500"/>', b'<linearGradient id="g12" x1="0.415" y1="0.007" x2="0.585" y2="0.993"/>', b"<text>conversion onward</text>")
+        for extra in extras:
+            with self.subTest(extra):
+                (self.root / "backdrops/night-rain/preview.svg").write_bytes(SVG.replace(b"</svg>", extra + b"</svg>"))
+                store.check(self.catalog, self.root)
+
+    def test_backdrop_header_holds_only_tarns_fields(self):
+        layer = "@tarn-layer waves { count: 2; }\n"
+        for header in ('@tarn-backdrop { name: "T"; icon: "x"; }', '@tarn-backdrop { name: "T"; scheme: dark; }', '@tarn-backdrop { name: ""; }', "@tarn-backdrop { name: 1; }"):
+            with self.subTest(header):
+                with self.assertRaisesRegex(store.Invalid, "holds only name, author, version"):
+                    store.backdrop_layers(header + layer, whole_file=True)
+        for css in (HEADER + HEADER + layer, layer):
+            with self.subTest(css):
+                with self.assertRaisesRegex(store.Invalid, "exactly one @tarn-backdrop block"):
+                    store.backdrop_layers(css, whole_file=True)
+        self.assertEqual(len(store.backdrop_layers("@tarn-backdrop { name: Rain; author: 'A'; }\n" + layer, whole_file=True)), 1)
+
+    def test_creature_layers_are_checked_structurally(self):
+        self.assertEqual(store.backdrop_layers(HEADER + f"@tarn-layer {CREATURE}", whole_file=True), [{"type": "creature", "colours": [], "reacts": False}])
+        for body, reacts in (("react: scatter;", True), ("react: NONE; click: food;", True), ("react: none; click: push;", False), ('@part spot eye { react: avoid; }', False)):
+            with self.subTest(body):
+                self.assertEqual(store.backdrop_layers(HEADER + f"@tarn-layer creature {{ {body} }}\n", whole_file=True)[0]["reacts"], reacts)
+        for name, (layer, reason) in REFUSED_CREATURES.items():
+            with self.subTest(name):
+                with self.assertRaisesRegex(store.Invalid, reason):
+                    store.backdrop_layers(HEADER + f"@tarn-layer {layer}\n", whole_file=True)
+                with self.assertRaises(store.Invalid):
+                    self.refused(blank_with(f"@tarn-layer {layer}\n"), name)()
+
+    def test_a_backdrop_has_at_most_two_creature_layers(self):
+        two = HEADER + f"@tarn-layer {CREATURE}" * 2 + "@tarn-layer grid { spacing: 8; }\n" * 2
+        self.assertEqual([layer["type"] for layer in store.backdrop_layers(two, whole_file=True)], ["creature", "creature", "grid", "grid"])
+        with self.assertRaisesRegex(store.Invalid, "at most 2 creature layers"):
+            store.backdrop_layers(HEADER + f"@tarn-layer {CREATURE}" * 3, whole_file=True)
+        with self.assertRaisesRegex(store.Invalid, "at most 4 @tarn-layer blocks"):
+            store.backdrop_layers(two + "@tarn-layer grid { spacing: 8; }\n", whole_file=True)
+        self.refused(blank_with(f"@tarn-layer {CREATURE}" * 2, 2), "two creatures")()
+
+    def test_a_theme_may_carry_a_creature_layer(self):
+        checked = self.refused(harbour_with(f"@tarn-layer {CREATURE}"), "theme creature")()
+        self.assertEqual([layer["type"] for layer in checked["harbour"]["layers"]], ["waves", "glyphs", "creature"])
+        for name, text in (("three", f"@tarn-layer {CREATURE}" * 3), ("five layers", f"@tarn-layer {CREATURE}" * 2 + "@tarn-layer grid { spacing: 8; }\n"), ("deep", f"@tarn-layer {REFUSED_CREATURES['a block three levels deep'][0]}\n")):
+            with self.subTest(name):
+                with self.assertRaisesRegex(store.Invalid, "^harbour: "):
+                    self.refused(harbour_with(text), name)()
+
+    def test_build_has_backdrop_pages(self):
+        site = self.build_site()
+        page = site["backdrop/night-rain/index.html"]
+        self.assertIn("by &lt;Rain&gt; &amp; Co", page)
+        self.assertNotIn("<Rain>", page)
+        self.assertIn('<a class="pill solid" href="https://themes.tarnbrowser.com/install/night-rain">Install in Tarn', page)
+        self.assertIn("shows what the backdrop changes", page)
+        self.assertIn('<img src="../../backdrop/night-rain/preview.svg" alt="">', page)
+        self.assertIn("<dt>Draws</dt><dd>4 layers (gradient, blobs, particles, sprite) behind the start page</dd>", page)
+        self.assertIn("<dt>Reacts to your pointer</dt><dd>Yes, on the start page</dd>", page)
+        blank = site["backdrop/blank/index.html"]
+        self.assertIn('<div class="preview bd large" data-preview="blank" aria-hidden="true">\n<span class="bd-art"></span>', blank)
+        self.assertIn("<dt>Draws</dt><dd>Nothing behind the start page</dd>", blank)
+        self.assertIn("<dt>Reacts to your pointer</dt><dd>No</dd>", blank)
+        self.assertIn('src="../../backdrop/night-rain/preview.svg"', site["install/night-rain/index.html"])
+        self.assertIn('src="./backdrop/night-rain/preview.svg"', site["index.html"])
+        self.assertIn("Backdrop · 4 layers · by &lt;Rain&gt; &amp; Co", site["index.html"])
+        self.assertIn("Backdrop · Nothing · by Fixture Labs", site["index.html"])
+        self.assertIn('data-filters="themes dark with-backdrop"', site["index.html"])
+        self.assertIn("Dark · with a backdrop · by Fixture Labs", site["index.html"])
+        harbour = site["theme/harbour/index.html"]
+        self.assertIn('<a href="../../category/with-backdrop/">Includes a backdrop</a>', harbour)
+        self.assertIn("<dt>Backdrop</dt><dd>2 layers</dd>", harbour)
+        self.assertIn("<dt>Backdrop</dt><dd>None</dd>", site["theme/moss/index.html"])
+        self.assertIn("--p-bd-1:#4c6fff;--p-bd-2:#8ab4ff;--p-bd-3:#c7d8ff;--p-bd-4:#ffffff}", site["previews.css"])
+        search = {x["id"]: x for x in json.loads(site["search.json"])}
+        self.assertEqual(search["night-rain"]["layers"], ["gradient", "blobs", "particles", "sprite"])
+        self.assertEqual(search["blank"], {k: self.catalog["backdrops"][1][k] for k in ("id", "name", "description", "author")} | {"type": "backdrop"})
+        self.assertEqual(search["harbour"]["layers"], ["waves", "glyphs"])
+        self.assertNotIn("layers", search["moss"])
+        out = self.tmp / "site"
+        self.assertEqual((out / "backdrop/night-rain/preview.svg").read_bytes(), SVG)
+        self.assertFalse((out / "backdrop/blank/preview.svg").exists())
+
+    def test_a_revoked_backdrop_leaves_the_site(self):
+        self.catalog["revoked"] = [{"id": "night-rain", "sha256": self.catalog["backdrops"][0]["sha256"]}]
+        site = self.build_site()
+        self.assertNotIn("backdrop/night-rain/index.html", site)
+        self.assertNotIn("install/night-rain/index.html", site)
+        self.assertNotIn("night-rain", site["previews.css"])
+        self.assertNotIn("night-rain", site["search.json"])
+        self.assertFalse((self.tmp / "site/backdrop/night-rain").exists())
 
 
 if __name__ == "__main__":
