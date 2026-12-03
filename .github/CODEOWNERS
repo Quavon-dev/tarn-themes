@@ -1,1 +1,4 @@
-* @Quavon-dev/maintainers
+* @Quavon-dev/tarn-maintainer
+/.github/CODEOWNERS @Quavon-dev/maintainers
+/.github/workflows/ @Quavon-dev/maintainers
+/renovate.json @Quavon-dev/maintainers
