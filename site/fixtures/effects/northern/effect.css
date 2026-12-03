@@ -1,0 +1,9 @@
+@tarn-effect { name: "Northern Lights"; author: "Fixture Labs"; version: "1.2"; }
+
+/* :root { --tarn-effect-colors: #000000; } */
+:root {
+  --tarn-effect: aurora;
+  --tarn-effect-colors: #3DDC97, #4c6fff80, #fff;
+  --tarn-effect-intensity: 70;
+  --tarn-effect-speed: 40;
+}

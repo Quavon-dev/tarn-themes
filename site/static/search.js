@@ -18,18 +18,19 @@
     }
 
     const params = new URLSearchParams(location.search);
-    const fixed = form.querySelector('input[name="scheme"]');
-    const chips = document.querySelectorAll("a.chip[data-scheme]");
-    const labels = new Map(Array.from(chips, (chip) => [chip.dataset.scheme, chip.textContent]));
-    const requested = params.get("scheme");
-    const scheme = fixed ? fixed.value : labels.has(requested) ? requested : "";
+    const fixed = form.querySelector('input[name="filter"]');
+    const chips = document.querySelectorAll("a.chip[data-filter]");
+    const labels = new Map(Array.from(chips, (chip) => [chip.dataset.filter, chip.textContent]));
+    const requested = params.get("filter") || params.get("scheme");
+    const filter = fixed ? fixed.value : labels.has(requested) ? requested : "";
     const cards = Array.from(results.querySelectorAll("li[data-id]"));
+    const cardLabels = new Map(cards.map((card) => [card.dataset.id, (card.dataset.filters || "").split(" ").map((key) => labels.get(key))]));
     let haystacks = null;
 
-    if (!fixed && scheme) {
+    if (!fixed && filter) {
       document.querySelectorAll('a.chip[aria-current="page"]').forEach((chip) => chip.removeAttribute("aria-current"));
       chips.forEach((chip) => {
-        if (chip.dataset.scheme === scheme) {
+        if (chip.dataset.filter === filter) {
           chip.setAttribute("aria-current", "page");
         }
       });
@@ -40,8 +41,8 @@
       if (query) {
         next.set("q", query);
       }
-      if (!fixed && scheme) {
-        next.set("scheme", scheme);
+      if (!fixed && filter) {
+        next.set("filter", filter);
       }
       const search = next.toString();
       history.replaceState(null, "", search ? "?" + search : location.pathname);
@@ -53,17 +54,17 @@
       let shown = 0;
       for (const card of cards) {
         const haystack = haystacks.get(card.dataset.id) || "";
-        const visible = (!scheme || card.dataset.scheme === scheme) && terms.every((term) => haystack.includes(term));
+        const visible = (!filter || (card.dataset.filters || "").split(" ").includes(filter)) && terms.every((term) => haystack.includes(term));
         card.hidden = !visible;
         shown += visible ? 1 : 0;
       }
-      const scope = scheme && !fixed ? " in " + labels.get(scheme) : "";
+      const scope = filter && !fixed ? " in " + labels.get(filter) : "";
       if (!query && !scope) {
         status.textContent = "";
       } else if (shown === 0) {
-        status.textContent = "No themes match" + (query ? " \u201c" + query + "\u201d" : "") + scope + ".";
+        status.textContent = "Nothing matches" + (query ? " \u201c" + query + "\u201d" : "") + scope + ".";
       } else {
-        status.textContent = shown + (shown === 1 ? " theme" : " themes") + scope + ".";
+        status.textContent = shown + (shown === 1 ? " result" : " results") + scope + ".";
       }
       remember(query);
     }
@@ -74,7 +75,7 @@
         haystacks = new Map(
           entries.map((entry) => [
             entry.id,
-            normalize([entry.name, entry.description, entry.author, entry.scheme, labels.get(entry.scheme) || ""].join(" ")),
+            normalize([entry.name, entry.description, entry.author, entry.type, entry.scheme, entry.kind, entry.effect, ...(cardLabels.get(entry.id) || [])].filter(Boolean).join(" ")),
           ])
         );
         if (!input.value) {
@@ -96,7 +97,7 @@
         apply();
       })
       .catch(() => {
-        status.textContent = "Search is unavailable right now. Every theme is listed below.";
+        status.textContent = "Search is unavailable right now. Everything is listed below.";
         form.addEventListener("submit", (event) => event.preventDefault());
       });
   }
