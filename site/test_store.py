@@ -335,6 +335,19 @@ ACCEPTED_LAYERS = [
     "sprite { frame: \"\" '..1..' \"{;}:\"; }",
 ]
 HEADER = '@tarn-backdrop { name: "T"; author: "T"; version: "1"; }\n'
+CREATURE = 'creature { seed: 2; --tail: "sin(t)"; @mode swim { duration: "rand(1, 2)"; next: swim; } @part spot eye { glyph: "o"; } }\n'
+OFFICIAL_CREATURES = {"butterflies": 2, "koi": 2, "jellyfish": 3, "dragonflies": 2, "frogs": 2, "cranes": 2, "crabs": 2}
+
+REFUSED_CREATURES = {
+    "a character outside printable ASCII": ('creature { @part spot eye { glyph: "\u00e9"; } }', "only printable ASCII characters and whitespace"),
+    "a control character": ('creature { aim: "t\u0007"; }', "only printable ASCII characters and whitespace"),
+    "url()": ("creature { grid: url(https://example.com/x.png); }", "must not use url\\(\\), var\\(\\)"),
+    "var() in a formula": ('creature { @mode swim { duration: "var(--x)"; } }', "must not use url\\(\\), var\\(\\)"),
+    "a block three levels deep": ('creature { @mode swim { @part spot eye { glyph: "o"; } } }', "must not hold nested blocks"),
+    "a nested block other than @part or @mode": ("creature { :hover { seed: 1; } }", "a nested block must be @part or @mode"),
+    "a declaration running into a block": ("creature { seed: 2 @mode swim { } }", "a nested block must be @part or @mode"),
+    "something that is not a property": ("creature { seed 2; }", "holds something that is not a property"),
+}
 
 INVALID = {
     "id with capitals": field("id", "Moss"),
@@ -458,10 +471,14 @@ class StoreTest(unittest.TestCase):
     def test_the_official_catalog_is_valid(self):
         catalog = json.loads((REPO / "catalog.json").read_text())
         checked = store.check(catalog, REPO)
-        self.assertEqual(sorted(checked), ["aurora", "ember", "flames", "glow", "graphite", "sparkle"])
+        self.assertEqual(sorted(checked), sorted(["aurora", "ember", "flames", "glow", "graphite", "sparkle", *OFFICIAL_CREATURES]))
         self.assertEqual([x["kind"] for x in catalog["effects"]], [x["id"] for x in catalog["effects"]])
         self.assertEqual((checked["ember"]["effect"], checked["graphite"]["effect"]), ("flames", None))
-        self.assertEqual(catalog["backdrops"], [])
+        self.assertEqual({x["id"]: (x["layers"], x["reacts"]) for x in catalog["backdrops"]}, {i: (n, True) for i, n in OFFICIAL_CREATURES.items()})
+        for entry_id in OFFICIAL_CREATURES:
+            with self.subTest(entry_id):
+                self.assertEqual(checked[entry_id]["layers"][-1]["type"], "creature")
+                self.assertIsNotNone(checked[entry_id]["svg"])
 
     def test_invalid_effects_are_refused(self):
         for name, mutate in INVALID_EFFECTS.items():
@@ -911,6 +928,35 @@ class StoreTest(unittest.TestCase):
                 with self.assertRaisesRegex(store.Invalid, "exactly one @tarn-backdrop block"):
                     store.backdrop_layers(css, whole_file=True)
         self.assertEqual(len(store.backdrop_layers("@tarn-backdrop { name: Rain; author: 'A'; }\n" + layer, whole_file=True)), 1)
+
+    def test_creature_layers_are_checked_structurally(self):
+        self.assertEqual(store.backdrop_layers(HEADER + f"@tarn-layer {CREATURE}", whole_file=True), [{"type": "creature", "colours": [], "reacts": False}])
+        for body, reacts in (("react: scatter;", True), ("react: NONE; click: food;", True), ("react: none; click: push;", False), ('@part spot eye { react: avoid; }', False)):
+            with self.subTest(body):
+                self.assertEqual(store.backdrop_layers(HEADER + f"@tarn-layer creature {{ {body} }}\n", whole_file=True)[0]["reacts"], reacts)
+        for name, (layer, reason) in REFUSED_CREATURES.items():
+            with self.subTest(name):
+                with self.assertRaisesRegex(store.Invalid, reason):
+                    store.backdrop_layers(HEADER + f"@tarn-layer {layer}\n", whole_file=True)
+                with self.assertRaises(store.Invalid):
+                    self.refused(blank_with(f"@tarn-layer {layer}\n"), name)()
+
+    def test_a_backdrop_has_at_most_two_creature_layers(self):
+        two = HEADER + f"@tarn-layer {CREATURE}" * 2 + "@tarn-layer grid { spacing: 8; }\n" * 2
+        self.assertEqual([layer["type"] for layer in store.backdrop_layers(two, whole_file=True)], ["creature", "creature", "grid", "grid"])
+        with self.assertRaisesRegex(store.Invalid, "at most 2 creature layers"):
+            store.backdrop_layers(HEADER + f"@tarn-layer {CREATURE}" * 3, whole_file=True)
+        with self.assertRaisesRegex(store.Invalid, "at most 4 @tarn-layer blocks"):
+            store.backdrop_layers(two + "@tarn-layer grid { spacing: 8; }\n", whole_file=True)
+        self.refused(blank_with(f"@tarn-layer {CREATURE}" * 2, 2), "two creatures")()
+
+    def test_a_theme_may_carry_a_creature_layer(self):
+        checked = self.refused(harbour_with(f"@tarn-layer {CREATURE}"), "theme creature")()
+        self.assertEqual([layer["type"] for layer in checked["harbour"]["layers"]], ["waves", "glyphs", "creature"])
+        for name, text in (("three", f"@tarn-layer {CREATURE}" * 3), ("five layers", f"@tarn-layer {CREATURE}" * 2 + "@tarn-layer grid { spacing: 8; }\n"), ("deep", f"@tarn-layer {REFUSED_CREATURES['a block three levels deep'][0]}\n")):
+            with self.subTest(name):
+                with self.assertRaisesRegex(store.Invalid, "^harbour: "):
+                    self.refused(harbour_with(text), name)()
 
     def test_build_has_backdrop_pages(self):
         site = self.build_site()

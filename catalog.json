@@ -74,6 +74,91 @@
       "size": 261
     }
   ],
-  "backdrops": [],
+  "backdrops": [
+    {
+      "id": "butterflies",
+      "name": "Blue Morpho",
+      "description": "Blue morpho butterflies flap and glide across the page in ASCII art; a click scatters the ones nearby.",
+      "author": "DesignerStephen1 (ascii-animals, MIT)",
+      "version": "1",
+      "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/butterflies-1/backdrop.css",
+      "sha256": "dc43f0af549c84c0a4437f5b59c80e8a3c033c00673799e34a70eeb1af810203",
+      "size": 3945,
+      "layers": 2,
+      "reacts": true
+    },
+    {
+      "id": "koi",
+      "name": "Koi Pond",
+      "description": "Koi meander through a dark pond in ASCII art; a click drops food and the nearest swim over to eat.",
+      "author": "DesignerStephen1 (ascii-animals, MIT)",
+      "version": "1",
+      "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/koi-1/backdrop.css",
+      "sha256": "4f1abb9085446961a5746b3add1548141faebac85ed634196970aca79a0ec5b2",
+      "size": 4063,
+      "layers": 2,
+      "reacts": true
+    },
+    {
+      "id": "jellyfish",
+      "name": "Jellyfish",
+      "description": "Glowing jellyfish pulse and drift through marine snow in ASCII art; a click sets the nearest one off.",
+      "author": "DesignerStephen1 (ascii-animals, MIT)",
+      "version": "1",
+      "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/jellyfish-1/backdrop.css",
+      "sha256": "e69278f59f14dbd36fb7d1a662de59f7958a4d21800530dc74e2836a14e90fed",
+      "size": 5469,
+      "layers": 3,
+      "reacts": true
+    },
+    {
+      "id": "dragonflies",
+      "name": "Dragonflies",
+      "description": "Emerald hawker dragonflies hover and dart in ASCII art; a click sends the nearest one darting away.",
+      "author": "DesignerStephen1 (ascii-animals, MIT)",
+      "version": "1",
+      "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/dragonflies-1/backdrop.css",
+      "sha256": "626b52b0f111086687ad3fd5d6237f154e0aa3f5d64e5469a089fdd4e4a622fb",
+      "size": 6249,
+      "layers": 2,
+      "reacts": true
+    },
+    {
+      "id": "frogs",
+      "name": "Leopard Frogs",
+      "description": "Leopard frogs sit, blink and leap in ASCII art; a click makes the nearest one jump away.",
+      "author": "DesignerStephen1 (ascii-animals, MIT)",
+      "version": "1",
+      "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/frogs-1/backdrop.css",
+      "sha256": "8cd603e1f7a60090710a6a522cb3c03e32092ae5b9501ee6ef7db00755509e28",
+      "size": 5465,
+      "layers": 2,
+      "reacts": true
+    },
+    {
+      "id": "cranes",
+      "name": "Red-crowned Cranes",
+      "description": "Red-crowned cranes fly and glide past in ASCII art; a click nearby pushes them aside.",
+      "author": "DesignerStephen1 (ascii-animals, MIT)",
+      "version": "1",
+      "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/cranes-1/backdrop.css",
+      "sha256": "4d8a03358ce7ee0b208eeb1c9a66b68df8c947001f40ad75e1f7ebb6cd79d23d",
+      "size": 4094,
+      "layers": 2,
+      "reacts": true
+    },
+    {
+      "id": "crabs",
+      "name": "Shore Crabs",
+      "description": "Shore crabs scuttle sideways and leave footprints in ASCII art; a click makes the nearest bolt away.",
+      "author": "DesignerStephen1 (ascii-animals, MIT)",
+      "version": "1",
+      "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/crabs-1/backdrop.css",
+      "sha256": "9d6e464ceeddedd4a00337f230cb88c3d8ed2b1ced162df05094e19a77bf66bc",
+      "size": 5677,
+      "layers": 2,
+      "reacts": true
+    }
+  ],
   "revoked": []
 }

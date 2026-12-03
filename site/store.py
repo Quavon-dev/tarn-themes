@@ -122,6 +122,10 @@ COLOUR_NAMES = frozenset(
 WORD = re.compile(r"-?[A-Za-z_][\w-]*", re.A)
 HEADER_FIELDS = ("name", "author", "version")
 MAX_LAYERS = 4
+MAX_CREATURE_LAYERS = 2
+MAX_CREATURE_DEPTH = 2
+CREATURE_TEXT = re.compile(r"[ -~\t\n\r\f]*")
+CREATURE_BLOCK = re.compile(r"@(?:part|mode)\b", re.I)
 MAX_LAYER_COLOURS = 4
 MAX_FRAMES, FRAME_COLS, FRAME_ROWS = 32, 120, 60
 BACKDROP_DEFAULTS = ["#4c6fff", "#8ab4ff", "#c7d8ff", "#ffffff"]
@@ -493,9 +497,44 @@ def layer_declarations(blank, real):
         start = end + 1
 
 
+def creature_top_level(blank, real, where):
+    kept, depth, start = [], 0, 0
+    for i, c in enumerate(blank):
+        if c == "{":
+            if depth == 0 and not CREATURE_BLOCK.match(blank[start:i].strip()):
+                raise Invalid(f"{where}: a nested block must be @part or @mode")
+            depth += 1
+            if depth >= MAX_CREATURE_DEPTH:
+                raise Invalid(f"{where}: @part and @mode blocks must not hold nested blocks")
+        elif c == "}":
+            depth -= 1
+            start = i + 1 if depth == 0 else start
+        elif c == ";" and depth == 0:
+            kept.append((start, i))
+            start = i + 1
+    kept.append((start, len(blank)))
+    return ";".join(blank[a:b] for a, b in kept), ";".join(real[a:b] for a, b in kept)
+
+
+def creature_layer(blank, real, where):
+    if not CREATURE_TEXT.fullmatch(real):
+        raise Invalid(f"{where}: a creature layer holds only printable ASCII characters and whitespace")
+    if LOADING.search(real):
+        raise Invalid(f"{where} must not use url(), var() or another function that loads or reads something")
+    found = {}
+    for name, _, value in layer_declarations(*creature_top_level(blank, real, where)):
+        if name is None:
+            raise Invalid(f"{where} holds something that is not a property")
+        found[name] = value.lower()
+    reacts = found.get("react", "none") != "none" or found.get("click") == "food"
+    return {"type": "creature", "colours": [], "reacts": reacts}
+
+
 def check_layer(kind, blank, real, where):
+    if kind == "creature":
+        return creature_layer(blank, real, where)
     if kind not in LAYERS:
-        raise Invalid(f"{where}: the layer type must be one of {', '.join(LAYERS)}")
+        raise Invalid(f"{where}: the layer type must be one of {', '.join(LAYERS)}, creature")
     if "{" in blank:
         raise Invalid(f"{where} must not hold nested blocks")
     rules, found, frames = {**COMMON_LAYER, **LAYERS[kind]}, {}, 0
@@ -540,6 +579,8 @@ def backdrop_layers(css, whole_file=False):
         raise Invalid("the backdrop file must have exactly one @tarn-backdrop block")
     if len(layers) > MAX_LAYERS:
         raise Invalid(f"a backdrop has at most {MAX_LAYERS} @tarn-layer blocks")
+    if sum(layer["type"] == "creature" for layer in layers) > MAX_CREATURE_LAYERS:
+        raise Invalid(f"a backdrop has at most {MAX_CREATURE_LAYERS} creature layers")
     return layers
 
 

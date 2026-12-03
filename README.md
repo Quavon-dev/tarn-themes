@@ -176,6 +176,7 @@ CSS named colours or `transparent`, alpha allowed) and `react` (`none`, `avoid`,
 | `grid` | `kind` (`flat`, `perspective`), `spacing` 4–64 px |
 | `glyphs` | `chars` (2 to 16 printable ASCII characters in quotes, dark to bright), `density` |
 | `sprite` | `frame` (repeated once per frame, 1 to 32 frames of quoted rows, at most 120 columns × 60 rows of printable ASCII), `style` (`ascii`, `tiles`), `tile` 2–24 px, `frame-rate` 1–24, `motion` (`walk`, `float`, `bounce`, `orbit`, `flutter`, `still`), `position` (`center`, `top`, `bottom`, `left`, `right`, `top-left`, `top-right`, `bottom-left`, `bottom-right`), `count` 1–12, `depth` 1–3, `scale` 1–4 |
+| `creature` | see [Creatures](#creatures) |
 
 In a `tiles` sprite the digits `1` to `4` are tile shades, `.` and space are empty, and any other
 character is an accent on a faint tile. Counts and `depth` are whole
@@ -198,12 +199,31 @@ image: brightness becomes the digits `1` to `4`, transparent pixels and pixels d
 python3 -I tools/png-to-frame.py --threshold 40 wings-open.png wings-closed.png
 ```
 
+### Creatures
+
+A `creature` layer draws animals that move, react and change pose, described by formulas, `@mode`
+and `@part` blocks; the grammar is in the
+[Creatures](https://github.com/Quavon-dev/tarn-browser/blob/main/docs/themes.md#creatures) section of
+Tarn's `docs/themes.md`. This catalog checks a creature layer only structurally: printable ASCII
+and whitespace only, no `url()`, `var()` or other loading function, nested blocks only `@part` or
+`@mode` and no deeper, at most two creature layers in a file and still at most four layers in all.
+Tarn's own parser checks the rest in full: it refuses a file it cannot read and ignores an invalid
+property, formula or part with a warning, so a creature backdrop should parse without warnings
+before it is listed. Themes may carry creature layers under the same rules.
+
+The official creature backdrops are ported from
+[ascii-animals](https://github.com/DesignerStephen1/ascii-animals) (MIT, Copyright (c) 2026 drewdi
+and Stephen Zhang); each file carries the licence notice: Blue Morpho (`butterflies`), Koi Pond
+(`koi`), Jellyfish (`jellyfish`), Dragonflies (`dragonflies`), Leopard Frogs (`frogs`),
+Red-crowned Cranes (`cranes`) and Shore Crabs (`crabs`).
+
 ### Adding or updating a backdrop
 
 As for an effect: a release tagged `<id>-<version>` with the file attached as `backdrop.css`, the
 same file as `backdrops/<id>/backdrop.css`, and an entry in the `backdrops` list of `catalog.json`
 with the effect fields except `kind`, plus `layers`, the number of `@tarn-layer` blocks in the file
-(0 to 4), and `reacts`, `true` when any layer has a `react` other than `none`, else `false`. Tarn
+(0 to 4), and `reacts`, `true` when any layer has a `react` other than `none` or a creature layer
+has `click: food`, else `false`. Tarn
 refuses a downloaded file whose layers or reactions differ from them, and so does this catalog's
 check. `url` is exactly
 `https://github.com/Quavon-dev/tarn-themes/releases/download/<id>-<version>/backdrop.css`, and
