@@ -254,7 +254,7 @@ they are hex colours or `linear-gradient(<n>deg, <hex>, <hex>)`; anything else s
 default. Effect previews are a CSS animation (still when the visitor reduces motion) in the
 effect's `--tarn-effect-colors`, only when they are all hex colours. Backdrop previews are the
 checked `preview.svg` shown as an image, or a CSS sketch in the hex colours of its layers. No other
-CSS of a theme, an effect or a backdrop reaches the site. The pages load nothing from other sites: the Geist and Funnel Display fonts
+CSS of a theme, an effect or a backdrop reaches the site. The pages load nothing from other sites: the Inter font files
 are served from `site/static/fonts/` under the SIL Open Font License, whose text sits next to them.
 
 GitHub Pages cannot send response headers, so each page sets its Content Security Policy in a

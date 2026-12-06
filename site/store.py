@@ -672,7 +672,7 @@ def page(root, title, body, description=""):
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap bar">
 <a class="brand" href="{root}"><img src="{root}mark.svg" alt="" width="30" height="30">Tarn <span>Themes</span></a>
-<a class="pill outline" href="{GET_TARN}">Get Tarn</a>
+<a class="pill solid" href="{GET_TARN}">Get Tarn</a>
 </div></header>
 <main id="main" class="wrap">
 {body}
