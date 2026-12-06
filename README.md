@@ -211,11 +211,14 @@ Tarn's own parser checks the rest in full: it refuses a file it cannot read and 
 property, formula or part with a warning, so a creature backdrop should parse without warnings
 before it is listed. Themes may carry creature layers under the same rules.
 
-The official creature backdrops are ported from
+Seven of the official creature backdrops are ported from
 [ascii-animals](https://github.com/DesignerStephen1/ascii-animals) (MIT, Copyright (c) 2026 drewdi
 and Stephen Zhang); each file carries the licence notice: Blue Morpho (`butterflies`), Koi Pond
 (`koi`), Jellyfish (`jellyfish`), Dragonflies (`dragonflies`), Leopard Frogs (`frogs`),
-Red-crowned Cranes (`cranes`) and Shore Crabs (`crabs`). Stargazer (`stargazer`), a night sky with twinkling and shooting stars, is Tarn's own.
+Red-crowned Cranes (`cranes`) and Shore Crabs (`crabs`).
+
+Stargazer (`stargazer`), a night sky with twinkling and shooting stars, is Tarn's own and carries
+Tarn's licence header.
 
 ### Adding or updating a backdrop
 
