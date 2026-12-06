@@ -337,6 +337,7 @@ ACCEPTED_LAYERS = [
 HEADER = '@tarn-backdrop { name: "T"; author: "T"; version: "1"; }\n'
 CREATURE = 'creature { seed: 2; --tail: "sin(t)"; @mode swim { duration: "rand(1, 2)"; next: swim; } @part spot eye { glyph: "o"; } }\n'
 OFFICIAL_CREATURES = {"butterflies": 2, "koi": 2, "jellyfish": 3, "dragonflies": 2, "frogs": 2, "cranes": 2, "crabs": 2}
+OFFICIAL_SKIES = {"stargazer": 4}
 
 REFUSED_CREATURES = {
     "a character outside printable ASCII": ('creature { @part spot eye { glyph: "\u00e9"; } }', "only printable ASCII characters and whitespace"),
@@ -471,11 +472,11 @@ class StoreTest(unittest.TestCase):
     def test_the_official_catalog_is_valid(self):
         catalog = json.loads((REPO / "catalog.json").read_text())
         checked = store.check(catalog, REPO)
-        self.assertEqual(sorted(checked), sorted(["aurora", "ember", "flames", "glow", "graphite", "sparkle", *OFFICIAL_CREATURES]))
+        self.assertEqual(sorted(checked), sorted(["aurora", "ember", "flames", "glow", "graphite", "sparkle", *OFFICIAL_CREATURES, *OFFICIAL_SKIES]))
         self.assertEqual([x["kind"] for x in catalog["effects"]], [x["id"] for x in catalog["effects"]])
         self.assertEqual((checked["ember"]["effect"], checked["graphite"]["effect"]), ("flames", None))
-        self.assertEqual({x["id"]: (x["layers"], x["reacts"]) for x in catalog["backdrops"]}, {i: (n, True) for i, n in OFFICIAL_CREATURES.items()})
-        for entry_id in OFFICIAL_CREATURES:
+        self.assertEqual({x["id"]: (x["layers"], x["reacts"]) for x in catalog["backdrops"]}, {**{i: (n, True) for i, n in OFFICIAL_CREATURES.items()}, **{i: (n, False) for i, n in OFFICIAL_SKIES.items()}})
+        for entry_id in [*OFFICIAL_CREATURES, *OFFICIAL_SKIES]:
             with self.subTest(entry_id):
                 self.assertEqual(checked[entry_id]["layers"][-1]["type"], "creature")
                 self.assertIsNotNone(checked[entry_id]["svg"])

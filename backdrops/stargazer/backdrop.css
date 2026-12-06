@@ -1,0 +1,57 @@
+/* SPDX-FileCopyrightText: The Tarn contributors */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+
+@tarn-backdrop { name: "Stargazer"; author: "Tarn"; version: "1"; }
+
+@tarn-layer gradient { kind: linear; angle: 180; colors: #02030a, #0b1230; speed: 0; }
+
+@tarn-layer particles {
+  shape: glyph; glyph: "."; count: 240; motion: twinkle; size: 2 3; speed: 20;
+  colors: #c8d2ff8c, #fff4dc73, #aab8ffa6, #ffffff59;
+}
+
+@tarn-layer creature {
+  seed: 11;
+  area: 26000; density: 1; max: 48; scale: 1; size: 0.4;
+  farthest: 0.35; far-bias: 1.6; fog: 0.5;
+  cruise: 5; direction: 0; sway: 0; spread: 0;
+  separation: 0 0.5;
+  phase-start: random;
+
+  pace: 0;
+  phase-rate: "tau * (0.12 + 0.3 * hash(id, 3))";
+  --tw: "0.5 + 0.5 * sin(phase)";
+
+  @part strand star {
+    repeat: 1; segments: 1; mirror: none; draw: dots; color: mix(#e6ebff, #fff0d2, "step(0.6, hash(id, 4))");
+    glyphs: ".+*"; glyph-index: "if(tw > 0.85, 2, if(tw > 0.35, 1, 0))";
+    path: "0" "0";
+    fade: "0.5 * (1 - tw)";
+  }
+}
+
+@tarn-layer creature {
+  seed: 7;
+  area: 240000; density: 0.5; max: 3; scale: 1; size: 1.2;
+  farthest: 0.5; far-bias: 1; fog: 0.3;
+  cruise: 400; direction: 248; sway: 0; spread: 0.03;
+  grip: 4; separation: 0 0.5; max-speed: 1.2; exit-margin: 2;
+  trail: 1; trail-fade: 2.5; trail-color: #9fb4ff;
+
+  steer: velocity;
+  face: course 4;
+  --life: "streak * smoothstep(0, 0.12, mt) * (1 - smoothstep(0.55, 1, mt))";
+
+  @mode dark { duration: "rand(0.2, 2.2)"; next: streak; }
+  @mode streak { duration: "rand(0.6, 1.1)"; next: dark; }
+
+  @part strand tail {
+    repeat: 1; segments: 24; mirror: none; draw: dots; color: #e4eaff;
+    glyphs: "/"; glyph-index: 0;
+    path: "-0.08 - f * 1.7" "0";
+    fade: "1 - (1 - f) ^ 1.5 * life";
+    when: "streak";
+  }
+  @part dot head { at: 0 0; glyph: "*"; mirror: none; color: #ffffff; fade: "1 - life"; when: "streak"; }
+  @part shed dust { at: -0.15 0; amount: "0.25 * life"; when: "streak"; }
+}

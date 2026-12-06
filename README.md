@@ -215,7 +215,7 @@ The official creature backdrops are ported from
 [ascii-animals](https://github.com/DesignerStephen1/ascii-animals) (MIT, Copyright (c) 2026 drewdi
 and Stephen Zhang); each file carries the licence notice: Blue Morpho (`butterflies`), Koi Pond
 (`koi`), Jellyfish (`jellyfish`), Dragonflies (`dragonflies`), Leopard Frogs (`frogs`),
-Red-crowned Cranes (`cranes`) and Shore Crabs (`crabs`).
+Red-crowned Cranes (`cranes`) and Shore Crabs (`crabs`). Stargazer (`stargazer`), a night sky with twinkling and shooting stars, is Tarn's own.
 
 ### Adding or updating a backdrop
 

@@ -158,6 +158,18 @@
       "size": 5677,
       "layers": 2,
       "reacts": true
+    },
+    {
+      "id": "stargazer",
+      "name": "Stargazer",
+      "description": "A clear night sky in ASCII art: stars twinkle from . to + to *, and shooting stars streak past, trailing dust.",
+      "author": "Tarn",
+      "version": "1",
+      "url": "https://github.com/Quavon-dev/tarn-themes/releases/download/stargazer-1/backdrop.css",
+      "sha256": "d6088b101fac0be2464797c33e01b23c169a7f6cf8e44fc7a07f0a6634c94337",
+      "size": 1939,
+      "layers": 4,
+      "reacts": false
     }
   ],
   "revoked": []
