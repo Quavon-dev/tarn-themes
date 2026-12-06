@@ -336,7 +336,7 @@ ACCEPTED_LAYERS = [
 ]
 HEADER = '@tarn-backdrop { name: "T"; author: "T"; version: "1"; }\n'
 CREATURE = 'creature { seed: 2; --tail: "sin(t)"; @mode swim { duration: "rand(1, 2)"; next: swim; } @part spot eye { glyph: "o"; } }\n'
-OFFICIAL_CREATURES = {"butterflies": 2, "koi": 2, "jellyfish": 3, "dragonflies": 2, "frogs": 2, "cranes": 2, "crabs": 2}
+OFFICIAL_CREATURES = {"butterflies": 2, "koi": 2, "jellyfish": 3, "dragonflies": 2, "frogs": 2, "cranes": 2, "crabs": 2, "stargazer": 4}
 
 REFUSED_CREATURES = {
     "a character outside printable ASCII": ('creature { @part spot eye { glyph: "\u00e9"; } }', "only printable ASCII characters and whitespace"),

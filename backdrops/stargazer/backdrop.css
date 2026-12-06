@@ -1,0 +1,66 @@
+/* SPDX-FileCopyrightText: The Tarn contributors */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+
+@tarn-backdrop { name: "Stargazer"; author: "Tarn"; version: "1"; }
+
+@tarn-layer gradient { kind: linear; angle: 180; colors: #02030a, #0b1230; speed: 0; }
+
+@tarn-layer particles {
+  shape: glyph; glyph: "."; count: 240; motion: twinkle; size: 2 3; speed: 20;
+  colors: #c8d2ff8c, #fff4dc73, #aab8ffa6, #ffffff59;
+}
+
+@tarn-layer creature {
+  seed: 11;
+  area: 26000; density: 1; max: 48; scale: 1; size: 0.4;
+  farthest: 0.35; far-bias: 1.6; fog: 0.5;
+  cruise: 5; direction: 0; sway: 0; spread: 0;
+  separation: 0 0.5;
+  phase-start: random;
+
+  pace: 0;
+  phase-rate: "tau * (0.12 + 0.3 * hash(id, 3))";
+  --tw: "0.5 + 0.5 * sin(phase)";
+
+  @part strand star {
+    repeat: 1; segments: 1; mirror: none; draw: dots; color: mix(#e6ebff, #fff0d2, "step(0.6, hash(id, 4))");
+    glyphs: ".+*"; glyph-index: "if(tw > 0.85, 2, if(tw > 0.35, 1, 0))";
+    path: "0" "0";
+    fade: "0.5 * (1 - tw)";
+  }
+}
+
+@tarn-layer creature {
+  seed: 7;
+  area: 150000; density: 0.8; max: 6; scale: 1; size: 1.2;
+  farthest: 0.45; far-bias: 1.4; fog: 0.3;
+  cruise: 380; direction: 250; sway: 0; spread: 0.3;
+  grip: 4; separation: 0 0.5; max-speed: 2; exit-margin: 2;
+  trail: 1; trail-fade: 2.5; trail-color: #9fb4ff;
+  react: scatter; reach: 45; strength: 50;
+  startle: none streak ahead;
+
+  steer: velocity;
+  face: velocity 20;
+  pace: "0.75 + 0.6 * hash(id, 6)";
+  --flash: "streak * exp(-mt * 14)";
+  --flick: "1 - 0.6 * step(0.7, mt) * step(0.5, fract(mt * 23 + hash(id, 7)))";
+  --life: "streak * smoothstep(0, 0.06, mt) * (1 - smoothstep(0.6, 1, mt)) * flick";
+  --len: "1.4 + 1.2 * step(0.8, hash(id, 5))";
+  --grow: "smoothstep(0, 0.25, mt)";
+  --slope: "abs(sin(heading)) * 0.55 / max(0.001, abs(cos(heading)))";
+  --row: "cell * 1.83 / max(0.3, abs(sin(heading)))";
+
+  @mode dark { duration: "rand(0.8, 4)"; next: streak; }
+  @mode streak { duration: "rand(0.6, 1.2)"; next: dark; }
+
+  @part strand tail {
+    repeat: 2; segments: 24; mirror: none; draw: dots; color: #e4eaff;
+    glyphs: "/|"; glyph-index: "step(2.4, slope)";
+    path: "-0.08 - (i + k * 25) * row" "0";
+    fade: "if((i + k * 25) * row > len * grow, 1, 1 - (1 - (i + k * 25) * row / len) ^ 1.5 * life)";
+    when: "streak";
+  }
+  @part dot head { at: 0 0; glyph: "*"; mirror: none; color: #ffffff; fade: "1 - min(1, life + flash)"; when: "streak"; }
+  @part shed dust { at: -0.15 0; amount: "0.25 * life + 1.5 * flash + 0.6 * streak * step(0.92, mt)"; when: "streak"; }
+}
